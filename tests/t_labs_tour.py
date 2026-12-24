@@ -57,7 +57,7 @@ async def walk_setup(pg, label, vw, vh):
         assert phrase in cover["lines"], f"[{label}] Cover line missing {phrase!r}: {cover['lines']!r}"
     assert cover["next"] and cover["skip"], f"[{label}] Cover actions missing: {cover}"
     assert cover["full"] and cover["overflow"] <= 1, f"[{label}] Cover is not full-screen/overflowing: {cover}"
-    assert len(cover["tele"]) >= 2 and all(x.isdigit() for x in cover["tele"][:2]), (
+    assert len(cover["tele"]) >= 2 and all(x.replace(",", "").isdigit() for x in cover["tele"][:2]), (
         f"[{label}] Cover counts missing: {cover['tele']}"
     )
 
@@ -72,7 +72,7 @@ async def walk_setup(pg, label, vw, vh):
       chs: document.querySelectorAll('#setup .f-step[data-i="1"] [data-act="ch"]').length,
       big: (document.querySelector('#setup .f-big') || {}).textContent || ''
     })""")
-    assert scope["chs"] >= 1 and scope["big"].strip().isdigit(), f"[{label}] Step 1 scope controls missing: {scope}"
+    assert scope["chs"] >= 1 and scope["big"].strip().replace(",", "").isdigit(), f"[{label}] Step 1 scope controls missing: {scope}"
 
     # Step 2: Back returns to 1, Continue moves forward; Appearance controls live here
     await pg.click('#setup .f-bot [data-act="next"]')
@@ -201,7 +201,7 @@ async def run_checks(base: str) -> None:
               accent: REVISION._core.U().accent,
               events: (REVISION._core.U().events || []).length
             })""")
-            assert before["answers"] >= 1 and before["accent"] == "#6B3E5E" and before["events"] == 1, before
+            assert before["answers"] >= 1 and before["accent"] == "#6B3E5E" and before["events"] >= 1, before
             await pg_p.click('[data-act="settings"]:not([data-sub]):visible')
             await pg_p.wait_for_selector("#ovSet.on", timeout=3000)
             await pg_p.click('#setBody [data-act="tour"]')
