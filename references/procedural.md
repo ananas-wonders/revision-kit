@@ -73,5 +73,32 @@ The 450-word section limit is a warning, not an error. A student who has never s
 ## Errata: recompute everything, then say so
 
 * Recompute every worked example, `work`, `steps` and `model` answer in Python before writing it. Slides, model answers and PDFs contain arithmetic errors.
-* Where the source is wrong: **grade the correct value**, add a callout ("Sources disagree: Slide 36 shows 2.83; the correct working gives 2.75."), and list it in the final report so the person can ask the lecturer. A correct student must never be marked wrong.
+* **When the source is wrong, follow the authority order in [`extraction.md`](extraction.md) → "When sources disagree".** For worked problems and procedural past papers that means: grade the verified value, add a `Sources disagree` callout showing the slide's typo, and list it in the final report so the person can ask the lecturer. The same order covers the lecturer's rounding and grading conventions, and publisher bank keys. Don't invent a different rule here.
+* A correct student must never be marked wrong. When the lecturer's rounding and the exact value differ slightly, set `tol` so both are accepted.
 * Never copy a number you have not run. Check the units too: a `$` answer in a `%` box, or months in a daily-volume problem (1 month = 20 days in a course's stated convention), is a mark lost for a reason the student cannot see.
+
+## Save the calculations: `course-src/verify/`
+
+Don't throw away the Python you used to check the numbers. Save it as one small script per chapter or paper (`verify/ch3.py`, `verify/midterm-a.py`) that recomputes and **asserts every `num` answer and every intermediate step** shown in `work`, `steps` and `model`. `build_course.py` runs all of them at the start of every build, and a failing script stops it before anything is written.
+
+```python
+# verify/ch4.py — FIN201, chapter 4: net present value (materials/slides/Lecture 4.pdf, p. 38)
+
+def close(got, want, tol=0.005):
+    assert abs(got - want) <= tol, f"got {got}, expected {want}"
+
+# ch4-a07: invest 1,000; receive 600 a year for 2 years; 10%
+pv1 = 600 / 1.10
+pv2 = 600 / 1.10 ** 2
+close(pv1, 545.45)                  # step 1
+close(pv2, 495.87)                  # step 2
+close(pv1 + pv2 - 1000, 41.32)      # part "NPV"
+```
+
+* Compute from the **raw inputs in the stem**, never from the answer you are checking.
+* Put the question id in a comment beside its asserts, so a failure points at the question.
+* Use the lecturer's rounding from `lecturer.md`, and round only where they do.
+* Standard library only where possible, no network, no files outside `course-src/`. The build stops a script after 120 seconds.
+* Shared helpers go in a file whose name starts with `_` (`verify/_helpers.py`): the build doesn't run those.
+* Where a slide is wrong, assert the correct value and note the slide's figure in a comment.
+* When you change a number in a question, change its script in the same edit.

@@ -2,6 +2,21 @@
 
 Versioning: MAJOR = breaking change to the course schema or workflow · MINOR = new capability · PATCH = fixes and wording.
 
+## 3.2.0 (2026-12-24)
+- Still needs engine 4.3.0. Apps you have already built don't change.
+- **Check your tools first.** `scripts/preflight.py` lists everything that is missing (LibreOffice, Poppler, Python packages) before the work starts, so you're asked once instead of halfway through.
+- **Import a question bank with one command.** `scripts/import_bank.py` turns a Word test bank or a plain JSON list into questions, exhibits, a template for the explanations, and a list of questions that need a closer look.
+- **Add material mid-semester safely.** A new seven-step workflow finds only the new files, tells you what will change, adds to the course without renumbering anything, and compares the result with the live version (`check_course.py --baseline`) so students keep their progress.
+- **Sounds like your lecturer.** The agent writes a short Lecturer Brief first (notation, rounding, favourite examples, exam traps, known slide errors) and reads it before writing any notes or explanations.
+- **Builds can stop and resume.** A ledger, `sources.json`, records which pages of which file have been used, and shows any that were missed.
+- **Big courses.** The new `references/chunking.md` covers courses with 5 or more chapters or 200 or more questions: read decks in batches, write chapters in parallel without clashing ids, then build and review in one place.
+- **Better checking.** Every risky question (scanned, handwritten, with an equation or figure, or with a doubtful answer key) is checked against its source, plus a sample from each chapter. This replaces "10 random questions". Unreadable text marked `[?]` can't be shipped.
+- **Calculations stay checked.** Saved scripts in `course-src/verify/` recompute the numeric answers on every build.
+- **Explanations must fit their question.** `check_why.py` rejects filler, one that could sit under a different question is rewritten, and a doubtful answer key is flagged instead of explained away.
+- **One rule when sources disagree,** now the same in every guide: the lecturer decides scope, definitions and grading conventions; verified arithmetic beats a typo; and the app always shows the disagreement.
+- New recipes for multi-column PDFs, spreadsheets and solver output, noisy transcripts, handwriting, and bilingual material.
+- Class-notes sections are marked with `kind: "class"`, not guessed from a title that starts with "From". Every card needs its own fixed `id`.
+
 ## 3.1.0 (2026-12-24)
 - Requires engine 4.3.0.
 - **Credits.** A course can name its lecturer and note-takers in `credits`. The agent notes authors as written in the files, asks before showing any name, and offers first names or none. Names stay out of link previews and section footers. `attribution: false` hides the Revision Kit link.

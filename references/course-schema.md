@@ -109,7 +109,7 @@ The fields after `title` are written by `scripts/build_course.py` from the notes
 - `beats`: the `<h4 id="b-<section>-<n>">` headings in order, as `{ id, title }`. Content before the first `<h4>` is the section intro (beat 0).
 - `checks`: the question ids placed by `<!--check:id-->`, in reading order; 3–5 per section.
 - `minutes`: reading time, estimated at 200 words a minute plus one minute per check, rounded up.
-- `kind`: `"class"` when the title starts with "From" (a class-notes section that was not folded in).
+- `kind`: set `kind: "class"` on the section in `course.yaml`, or put `data-kind="class"` on its heading, for a class-notes section that covers a genuinely new topic and was not folded into another: `<h3 id="s-4-9" data-kind="class">Pricing case from Session 6</h3>`. The Sections map lists it in the class-notes band. Always say it explicitly; don't rely on the title. (Older titles such as "From class: …" or "From session 3: …" are still recognised. Any other title that starts with "From", like "From costs to profit", is an ordinary section.)
 - `merged`: section ids folded into this one. The build removes them from `sections`, moves their questions (and retags their cards and formulas) to this section, and writes `secAlias` below.
 
 `C.secAlias` maps a folded-in section id to the one that absorbed it, e.g. `{ "4-7": "4-4" }`. The engine follows it in notes links, the section filter and `#notes/` hashes, so old links keep working. Never delete or rename a question id when folding.
@@ -155,7 +155,7 @@ A check placeholder must sit directly after a paragraph, list, table, figure or 
 ```js
 cards: [ { id: "k-ch1-01", ch: "ch1", kind: "term", front: "Opportunity cost", back: "The next-best alternative given up." } ]
 ```
-- `id`: **Required, unique, stable.** Progress (`P.cards`) is keyed by it. Convention: `k-<ch>-<NN>` (e.g. `k-ch1-01`). `check_course.py` fails on missing or duplicate card IDs.
+- `id`: **Required, unique, stable.** Write it yourself on every card. Progress (`P.cards`) is keyed by it. Convention: `k-<ch>-<NN>` (e.g. `k-ch1-01`). `check_course.py` fails on missing or duplicate card IDs. For a course students already use, append new ids after the highest one, never reuse a retired id, and run `check_course.py … --strict --baseline <live course.js>`: it compares the new build with the live one and fails on ids that disappeared, answers that changed and card ids that now hold another card. Allow a deliberate change by name with `--allow-remove ID`, `--allow-answer-fix ID` or `--allow-card-change ID`.
 - `aliases`: Optional array of previous card IDs (e.g. legacy text-hash IDs) migrated automatically by the engine so renaming or renumbering cards preserves student progress.
 - `ch`, `front`, `back`: Required chapter id and HTML front/back text.
 - `kind`: Optional: `term`, `formula`, `rule`, `trap`, `compare`, `example` (add custom labels via `cardKinds: { case: "Case" }`).
@@ -205,7 +205,7 @@ Fields every question can have:
 | `why` | Explanation shown after answering (HTML). |
 | `steps` | Optional hint ladder for any question type: an array of HTML strings, revealed one at a time by **Show a step (1 of N)** before the student checks. Never graded and never stored. After checking, or after **Show solution**, the whole list appears as **Step by step** above `work`. Hidden while a timed mock is running. |
 | `whyBy` | Set `"ai"` when the explanation was written by AI (shows `"Explanation written by AI, checked against the slides"`), or `"teacher"` / omit for teacher-written explanations. |
-| `dup` | Id of an earlier question this one duplicates. Shows `"Duplicate of Q…"` with a link to the original; left out of mock exams unless the student turns off `"Skip duplicate questions"`. |
+| `dup` | Id of the original question this one duplicates. Shows `"Duplicate of Q…"` with a link to the original; left out of mock exams unless the student turns off `"Skip duplicate questions"`. |
 | `fixed` | Set `true` to keep option order fixed even when `"Shuffle answer options"` is turned on (use for `"All of the above"` / `"Both A and B"`). |
 | `origin` | **Strongly recommended.** Source id: `bank`, `slides`, `notes`, `past`, `ai`… (must exist in `sources`). Settings lets people switch a source off and shows counts per source. |
 | `ref` | **Strongly recommended.** `{ file, page, item, note }`: the exact file (path relative to the course folder), page or slide (`"41"`, `"30–31"`), item (`"Q12"`, `"MCQ 3"`) and an optional note (`ref.file`, `ref.page`, `ref.item`, `ref.note`). Shown under every question as the Source line, so a wrong or confusing question can be traced. For `ai` questions, `ref` says what the question is *based on*. |
@@ -357,8 +357,18 @@ Standard `course-src/` layout (the folder name is up to you; the script takes th
 * `notes/<ch>.html` — chapter HTML notes with `<!--fig:id-->` placeholders.
 * `figures/*.py` or `figs*.py` — figure modules using `figkit.py` (`@fig_pair` / `@fig` / `FIGS` + `FIGS_N`).
 * `cards.json` and `questions/*.json` (or an `authored.py` module exporting `CARDS`, `Q`, and optional `origin_of`), plus optional `formulas.json` / `formulas_*.py`, `papers.json`, `frameworks.json`, `essay.json`, `search.json`.
-* `bank/*.json` + `bank/*_refs.json` (or `bank.json` + `bank_refs.json`) and `why/*.json`.
+* `bank/<name>/questions.json` + `exhibits.json`, one folder per bank as `scripts/import_bank.py` writes it, and `why/*.json`. The older flat layout still works: `bank/*.json` + `bank/*_refs.json`, or `bank.json` + `bank_refs.json`, with one `exhibits.json`. Each `why` entry is `{ why, sec, dup, doubt }`, keyed by question id; use the optional doubt note when an answer key looks wrong.
+* `verify/*.py` — saved calculation checks, one script per chapter or paper. The build runs them first and stops before writing anything if one fails (`references/procedural.md`). A file whose name starts with `_` is a shared helper and isn't run.
 
-`build_course.py` merges `why/*.json` (`whyBy: "ai"`), strips bank metadata tags (`ANS:`/`PTS:`/`DIF:`/…), rejoins split PDF hyphenations, drops empty-option MCQs, tags duplicate MCQs (`dup`), keeps every card `id` you wrote and gives new cards the next free `k-<ch>-<NN>` with FNV-1a `aliases`, filters and cleans `exhibits`, injects numbered figures, parses the section model (lede, beats, `<!--check:-->` placeholders, `minutes`, `kind`, `merged` → `secAlias`), stamps the app, and runs `check_course.py --strict`.
+Four more files in this folder are **for the agent only**. They never become course fields and never reach the app:
+
+* `sources.json` — the ledger of source files: hash, pages, chapter, status and the page ranges already used (`references/extraction.md`). The build checks it and prints the coverage. It is not the `sources` list of question origins.
+* `lecturer.md` — the Lecturer Brief: notation, rounding, phrases, traps and known slide errors (`SKILL.md`, phase 1).
+* `digests/<ch>.md` — page-referenced reading notes for large decks (`references/chunking.md`).
+* `review_log.json` — written by the build when there is something to look at: dropped questions, doubted answer keys, and duplicates whose keys disagree. Read it after every build.
+
+Add `strictCardIds: true` to `course.yaml` (or pass `--require-card-ids`) to fail the build when a card has no `id`. Do it on every new course.
+
+`build_course.py` merges `why/*.json` (`whyBy: "ai"`), strips bank metadata tags (`ANS:`/`PTS:`/`DIF:`/…), rejoins split PDF hyphenations, drops empty-option MCQs, tags duplicate MCQs (`dup`), keeps every card `id` you wrote and gives a card without one the next free `k-<ch>-<NN>` as a fallback (with FNV-1a `aliases`), filters and cleans `exhibits`, injects numbered figures, parses the section model (lede, beats, `<!--check:-->` placeholders, `minutes`, `kind`, `merged` → `secAlias`), stamps the app, and runs the `verify/` scripts and `check_course.py --strict`.
 
 `check_course.py` enforces the section model when the course has `sections`: every card and formula has a valid `sec`; every check exists and belongs to its section; sections with questions carry 1–5 checks; beat ids are `b-<sec>-<n>` and unique; a `qcheck` sits directly after a paragraph, list, table, figure or `details.try`. It warns about over-long sections (450 words) or beats (200), two figures in a row, a beat with both a table and a figure, source chatter in the body, and a lede over 30 words.

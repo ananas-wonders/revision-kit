@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
 """Validate a revision-app course.js (engine >= 3.1.0).
 
-usage: check_course.py path/to/course/course.js [--strict]
+usage: check_course.py path/to/course/course.js [--strict] [--baseline old-course.js]
 
 Prints every problem found and exits 1 if there are any. --strict also
-requires every question to have origin + ref.file, and every chapter to have
-notes and at least one figure (figure.fig or img) in every <h3> section.
+requires every question to have origin + ref.file, every chapter to have
+notes and at least one figure (figure.fig or img) in every <h3> section, and
+no [?] mark (text somebody could not read) left where students can see it.
+
+--baseline compares with the course.js students have now. Progress is stored
+under question and card ids, so these are errors: an id that disappeared, a
+question whose type or answer changed, a card id that now holds another card.
+Allow a deliberate change with --allow-remove ID (question or card),
+--allow-answer-fix ID (question) or --allow-card-change ID (card).
 """
+import argparse
 import html as _html
 import json
 import os
@@ -14,6 +22,8 @@ import re
 import subprocess
 import sys
 import tempfile
+
+from build_course import _correct_text, fingerprint
 
 TYPES = {'mcq', 'tf', 'multi', 'num', 'cloze', 'match', 'order', 'short', 'essay'}
 KNOWN_COURSE_KEYS = {
@@ -159,15 +169,33 @@ def _qcheck_placements(body):
     return out
 
 
-def _num_forms(a):
-    """Every way a course writes this number: 2,040 · 2040 · 64.5 (and the true minus sign)."""
+_NUM_RE = re.compile(r'([-−])?(?<![\w.])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)(?![\d]|,\d{3})\s*(%|per\s?cent\b)?', re.I)
+
+
+def _numbers(text):
+    """[(value, is a percentage)] for every number printed in the text: 2,040 · −3.5 · 25% · .25"""
+    return [(float(m.group(2).replace(',', '')) * (-1 if m.group(1) else 1), bool(m.group(3))) for m in _NUM_RE.finditer(text)]
+
+
+def _prints_answer(numbers, part):
+    """True when a number in the text is this part's answer, also as 25% for 0.25 or 0.25 for 25%."""
+    a = part.get('a')
     if not _is_num(a):
-        return set()
-    if float(a).is_integer():
-        forms = {f'{int(a):,}', str(int(a))}
-    else:
-        forms = {f'{a:,}', f'{a}'}
-    return {v for form in forms for v in (form, form.replace('-', '−'))}
+        return False
+    is_pct = bool(re.search(r'%|per\s?cent', str(part.get('unit') or ''), re.I))
+
+    def same(x, y):
+        # a printed 3 before a dash ("5-3") reads as negative, so a positive answer ignores the sign
+        return any(abs(v - y) <= 1e-9 * max(1, abs(y)) for v in ((x, abs(x)) if y > 0 else (x,)))
+
+    for v, pct in numbers:
+        if same(v, a):
+            return True
+        if pct and not is_pct and same(v / 100, a):
+            return True
+        if not pct and is_pct and same(v * 100, a):
+            return True
+    return False
 
 
 def _spoiled_check(body, qid, q):
@@ -176,10 +204,141 @@ def _spoiled_check(body, qid, q):
                   r'|<!--\s*check:' + re.escape(qid) + r'\s*-->', body or '', re.I)
     if not m:
         return False
-    above = _plain_text(body[:m.start()])
-    forms = [_num_forms(p.get('a')) for p in (q.get('parts') or [{'a': q.get('a')}]) if isinstance(p, dict)]
-    return bool(forms) and all(
-        any(re.search(r'(?<![\d,])' + re.escape(f) + r'(?!\d)(?!\.\d)', above) for f in fs) for fs in forms)
+    numbers = _numbers(_plain_text(body[:m.start()]))
+    parts = [p for p in (q.get('parts') or [{'a': q.get('a'), 'unit': q.get('unit')}]) if isinstance(p, dict)]
+    return bool(parts) and all(_prints_answer(numbers, p) for p in parts)
+
+
+# --------------------------------------------------------------------------- [?] marks
+_UNSURE_RE = re.compile(r'\[\s*\?\s*\]')
+
+
+def _unsure_places(C):
+    """Where a [?] mark is left in text students can see."""
+    def walk(val, where):
+        if isinstance(val, str):
+            if _UNSURE_RE.search(val):
+                yield where
+        elif isinstance(val, dict):
+            for k, v in val.items():
+                yield from walk(v, f'{where}.{k}')
+        elif isinstance(val, list):
+            for i, v in enumerate(val):
+                name = v.get('id') if isinstance(v, dict) else None
+                yield from walk(v, f'{where} {name}' if name else f'{where}[{i}]')
+
+    for key in ('notes', 'questions', 'cards', 'exhibits', 'formulas', 'frameworks', 'essay', 'papers', 'sections', 'howto'):
+        yield from walk(C.get(key), key)
+
+
+# --------------------------------------------------------------------------- --baseline
+_SMALL_WORDS = frozenset('a an the of to in on for and or is are was were be by with from at as it its that this what how'.split())
+
+
+def _word_set(text):
+    words = set(re.findall(r'\w+', _plain_text(text).casefold()))
+    return (words - _SMALL_WORDS) or words
+
+
+def _similar(a, b):
+    a, b = _word_set(a), _word_set(b)
+    return len(a & b) / len(a | b) if a | b else 1.0
+
+
+def _answer_change(old, new):
+    """What changed in the answer key, or None. Rewording and reordering options is not a new answer."""
+    t = old.get('type', 'mcq')
+    if t != new.get('type', 'mcq'):
+        return f'type changed {t} -> {new.get("type", "mcq")}'
+    fp = lambda v: fingerprint(json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v)
+    if t in ('mcq', 'multi'):
+        was, now = _correct_text(old), _correct_text(new)
+        if fingerprint(was) == fingerprint(now):
+            return None
+        opts = {fingerprint(o) for o in old.get('o') or []}
+        listed = [new['a']] if _is_int(new.get('a')) else new.get('a') or []
+        texts = {fingerprint(new['o'][i]) for i in listed if _is_int(i) and 0 <= i < len(new.get('o') or [])}
+        old_right = [old['a']] if _is_int(old.get('a')) else old.get('a') or []
+        right = {fingerprint(old['o'][i]) for i in old_right if _is_int(i) and 0 <= i < len(old.get('o') or [])}
+        if old.get('a') == new.get('a') and not (texts - right) & opts:
+            return None                      # same position, wording corrected
+        return f'answer changed "{_plain_text(was)[:50]}" -> "{_plain_text(now)[:50]}"'
+    if t == 'tf':
+        return None if old.get('a') == new.get('a') else f'answer changed {old.get("a")} -> {new.get("a")}'
+    if t == 'num':
+        nums = lambda q: [p.get('a') for p in q.get('parts') or [{'a': q.get('a')}] if isinstance(p, dict)]
+        was, now = nums(old), nums(new)
+        ok = len(was) == len(now) and all(x == y or (_is_num(x) and _is_num(y) and abs(x - y) <= 1e-9 * max(1, abs(x)))
+                                          for x, y in zip(was, now))
+        return None if ok else f'answers changed {was} -> {now}'
+    if t == 'cloze':
+        blanks = lambda q: [{fingerprint(x) for x in (b if isinstance(b, list) else [b])} for b in q.get('a') or []]
+        was, now = blanks(old), blanks(new)
+        ok = len(was) == len(now) and all(x <= y for x, y in zip(was, now))      # accepting more spellings is fine
+        return None if ok else 'accepted answers changed'
+    if t == 'match':
+        was = {fp(p[0]): fp(p[1]) for p in old.get('pairs') or [] if len(p) == 2}
+        now = {fp(p[0]): fp(p[1]) for p in new.get('pairs') or [] if len(p) == 2}
+        moved = [k for k in was if k in now and now[k] != was[k] and now[k] in was.values()]
+        return 'pairs changed' if moved else None
+    if t == 'order':
+        was, now = [fp(x) for x in old.get('items') or []], [fp(x) for x in new.get('items') or []]
+        return 'order changed' if was != now and sorted(was) == sorted(now) else None
+    return None
+
+
+def compare_baseline(old, new, allow_remove=(), allow_answer=(), allow_card=()):
+    """-> (problems, warnings, summary line)"""
+    P, W = [], []
+    if old.get('id') != new.get('id'):
+        P.append(f'baseline: course id changed {old.get("id")!r} -> {new.get("id")!r}; all progress is stored under it')
+    oq = {q['id']: q for q in old.get('questions') or [] if q.get('id')}
+    nq = {q['id']: q for q in new.get('questions') or [] if q.get('id')}
+    built = ('beat', 'dup')                                     # written by the build, not by an author
+    strip = lambda q: {k: v for k, v in q.items() if k not in built}
+    changed = 0
+    for qid, q in oq.items():
+        if qid not in nq:
+            if qid not in allow_remove:
+                P.append(f'baseline: question {qid} was removed (its progress is lost)')
+            continue
+        changed += strip(q) != strip(nq[qid])
+        what = _answer_change(q, nq[qid])
+        if what and qid not in allow_answer:
+            P.append(f'baseline: question {qid}: {what} (use --allow-answer-fix {qid} if the old key was wrong)')
+        elif not what and _similar(q.get('stem'), nq[qid].get('stem')) < 0.2:
+            W.append(f'baseline: question {qid}: the stem is almost entirely different; is it still the same question?')
+
+    oc = {str(c['id']): c for c in old.get('cards') or [] if c.get('id')}
+    nc = {str(c['id']): c for c in new.get('cards') or [] if c.get('id')}
+    moved_to = {str(a): cid for cid, c in nc.items() for a in c.get('aliases') or []}
+    owner = {}
+    for cid, c in oc.items():
+        owner.setdefault((c.get('ch'), fingerprint(c.get('front'))), cid)
+    for cid, c in oc.items():
+        if cid not in nc:
+            if cid not in moved_to and cid not in allow_remove:
+                P.append(f'baseline: card {cid} was removed ("{_plain_text(c.get("front"))[:50]}")')
+            continue
+        front = nc[cid].get('front')
+        if cid in allow_card or fingerprint(front) == fingerprint(c.get('front')):
+            continue
+        other = owner.get((nc[cid].get('ch'), fingerprint(front)))
+        was_now = f'"{_plain_text(c.get("front"))[:40]}" -> "{_plain_text(front)[:40]}"'
+        if other and other != cid:
+            P.append(f'baseline: card {cid} now holds the card that was {other}: {was_now}. Ids have shifted')
+        elif _similar(c.get('front'), front) < 0.4:
+            P.append(f'baseline: card {cid} is now a different card: {was_now} (give the new card a new id)')
+
+    alias = new.get('secAlias') or {}
+    now_secs = {str(s.get('id')) for s in new.get('sections') or []}
+    for s in old.get('sections') or []:
+        sid = str(s.get('id'))
+        if sid not in now_secs and sid not in alias:
+            W.append(f'baseline: section {sid} is gone and nothing lists it under `merged`, so its Seen mark and old links are lost')
+    summary = (f'baseline: +{len(nq.keys() - oq.keys())} added, ~{changed} changed, -{len(oq.keys() - nq.keys())} removed (questions); '
+               f'+{len(nc.keys() - oc.keys())}/-{len(oc.keys() - nc.keys())} (cards)')
+    return P, W, summary
 
 
 def _meta_attr(html_str, attr_name, attr_val):
@@ -193,13 +352,24 @@ def _meta_attr(html_str, attr_name, attr_val):
     return None
 
 
+def _course_js(path):
+    return os.path.join(path, 'course', 'course.js') if os.path.isdir(path) else path
+
+
+def _id_list(values):
+    return {i for v in values for i in re.split(r'[,\s]+', v) if i}
+
+
 def main():
-    if len(sys.argv) < 2:
-        sys.exit(__doc__)
-    path = sys.argv[1]
-    if os.path.isdir(path):
-        path = os.path.join(path, 'course', 'course.js')
-    strict = '--strict' in sys.argv
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('path', help='course.js, or the app folder')
+    ap.add_argument('--strict', action='store_true')
+    ap.add_argument('--baseline', metavar='OLD', help='the course.js (or app folder) students have now')
+    ap.add_argument('--allow-remove', action='append', default=[], metavar='ID', help='question or card id removed on purpose')
+    ap.add_argument('--allow-answer-fix', action='append', default=[], metavar='ID', help='question whose answer key was corrected')
+    ap.add_argument('--allow-card-change', action='append', default=[], metavar='ID', help='card rewritten on purpose')
+    args = ap.parse_args()
+    path, strict = _course_js(args.path), args.strict
     C = load(path)
     P, W = [], []
 
@@ -226,6 +396,9 @@ def main():
     for xid, x in exh.items():
         if not (x.get('img') or x.get('html')):
             P.append(f'exhibit {xid}: needs img or html')
+        if x.get('img') and not isinstance(x['img'], str):
+            P.append(f'exhibit {xid}: img must be a file name (got {x["img"]!r})')
+            x = {**x, 'img': None}
         if x.get('img') and not re.match(r'^(https?:|data:|/)', x['img']) and os.path.isdir(figdir) \
            and not os.path.exists(os.path.join(figdir, x['img'])):
             P.append(f'exhibit {xid}: figure file missing: {x["img"]}')
@@ -261,6 +434,7 @@ def main():
 
     seen = set()
     counts = {}
+    all_q = {q.get('id'): q for q in C.get('questions', []) if q.get('id')}
     for i, q in enumerate(C.get('questions', [])):
         qid = q.get('id') or f'#{i+1}'
         t = q.get('type', 'mcq')
@@ -276,8 +450,14 @@ def main():
         if q.get('dup') is not None:
             if not isinstance(q['dup'], str) or not q['dup'].strip():
                 bad('dup must be a question id')
-            elif q['dup'] not in seen:
-                bad(f'dup "{q["dup"]}" does not point to an earlier question')
+            elif q['dup'] == q.get('id'):
+                bad('dup points to itself')
+            elif q['dup'] not in all_q:
+                bad(f'dup "{q["dup"]}" is not a question in this course')
+            elif all_q[q['dup']].get('dup') == q.get('id'):
+                bad(f'dup and "{q["dup"]}" point at each other')
+        if 'doubt' in q:
+            bad('has a "doubt" note: it is for the author, not the app (keep it in why/*.json)')
 
         if q.get('id'):
             seen.add(q['id'])
@@ -563,6 +743,9 @@ def main():
     if 'attribution' in C and not isinstance(C.get('attribution'), bool):
         P.append(f'attribution: must be a boolean true/false (got {C.get("attribution")!r})')
 
+    for place in _unsure_places(C):
+        (P if strict else W).append(f'{place}: [?] left in the text: check the source and resolve it')
+
     for k in C:
         if k not in KNOWN_COURSE_KEYS:
             W.append(f'course: unknown top-level key {k!r}')
@@ -605,8 +788,17 @@ def main():
             if re.search(r'demo101', man_text, re.I):
                 P.append('manifest.webmanifest: still names DEMO101 for a non-demo course')
 
+    summary = None
+    if args.baseline:
+        bp, bw, summary = compare_baseline(load(_course_js(args.baseline)), C, _id_list(args.allow_remove),
+                                           _id_list(args.allow_answer_fix), _id_list(args.allow_card_change))
+        P += bp
+        W += bw
+
     n = len(C.get('questions', []))
     print(f'{C.get("code")}: {n} questions {counts} · {len(C.get("cards", []))} cards · {len(exh)} exhibits')
+    if summary:
+        print(summary)
     if W:
         print(f'{len(W)} warning(s):')
         for w in W[:50]:

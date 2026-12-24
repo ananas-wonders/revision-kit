@@ -12,6 +12,10 @@ playwright
 lxml
 # Extract content from source .docx files (slides/notes/question banks)
 python-docx
+# Read .pptx slide decks and their speaker notes
+python-pptx
+# Read .xlsx spreadsheets and solver workbooks
+openpyxl
 # Read source PDFs (slides, past papers, test banks)
 pymupdf
 # Parse course.yaml course definitions (scripts/build_course.py)

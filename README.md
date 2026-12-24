@@ -9,12 +9,12 @@
 **Give your AI agent a folder of course files. Get back a calm, offline study app you can install on your phone.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-0F5C58?style=flat-square)](LICENSE)
-[![Skill v3.1.0](https://img.shields.io/badge/skill-v3.1.0-87600F?style=flat-square)](CHANGELOG.md)
+[![Skill v3.2.0](https://img.shields.io/badge/skill-v3.2.0-87600F?style=flat-square)](CHANGELOG.md)
 [![Engine v4.3.0](https://img.shields.io/badge/engine-v4.3.0-0F5C58?style=flat-square)](assets/template/CHANGELOG.md)
 [![Offline PWA](https://img.shields.io/badge/offline-PWA-574F44?style=flat-square)](#what-you-get)
 [![Zero dependencies](https://img.shields.io/badge/app%20dependencies-zero-2E6B45?style=flat-square)](#manual-usage-requirements--repo-map)
 
-**Skill:** `revision-app-builder` v3.1.0 · **Engine:** v4.3.0
+**Skill:** `revision-app-builder` v3.2.0 · **Engine:** v4.3.0
 
 </div>
 
@@ -56,9 +56,9 @@ When it's done, open `ECON101/app/index.html` in a browser, or upload the `app` 
 
 ```text
 I've added lecture 5 slides and this week's class notes to ECON101/materials.
-Update the revision app following the Revision Kit SKILL.md
-(https://github.com/ananas-wonders/revision-kit): add chapter 5 notes, key-idea
-cards, formulas and questions with refs, then run the checks and stamp it.
+Follow "Adding material mid-semester" in the Revision Kit SKILL.md
+(https://github.com/ananas-wonders/revision-kit). Tell me what will change before
+you edit anything, and keep everyone's progress.
 ```
 
 </details>
@@ -218,7 +218,7 @@ python3 scripts/stamp.py <app> --tz <your time zone>               # always the 
   playwright install chromium                            # the browser the checks run in
   ```
 
-- **Extra tools for some files:** poppler (`pdftotext`, `pdftoppm`) for PDFs and LibreOffice for Word test banks.
+- **Extra tools for some files:** poppler (`pdftotext`, `pdftoppm`) for PDFs and LibreOffice for Word test banks. `python3 scripts/preflight.py` tells you what's missing.
 - **Optional:** PHP, only to host sync codes or run the sync tests.
 
 </details>
@@ -231,13 +231,16 @@ SKILL.md            ← the instructions an agent follows (start here)
 CHANGELOG.md        ← skill versions
 requirements.txt    ← Python packages for the scripts and tests
 references/         ← course-schema.md, extraction.md, procedural.md, visuals.md, sharing.md
+                       chunking.md       large courses: split the reading, writing and review
 assets/template/    ← the app: engine + sw.js + .htaccess + a sample course (copy per subject)
                        DESIGN.md is the design system
 assets/fonts/       ← Literata (SIL OFL) for icon generation
-scripts/            ← build_course.py   assemble course.js from a source folder
+scripts/            ← preflight.py      list missing tools before you start
+                       import_bank.py    Word test bank or JSON → questions, exhibits, review list
+                       build_course.py   assemble course.js from a source folder
                        update_courses.py update many apps to a new engine, check, zip
                        stamp.py          content date + build code + cache-proof links
-                       check_course.py   validate course.js (--strict)
+                       check_course.py   validate course.js (--strict; --baseline for a live course)
                        search_check.py   run the course's search tests
                        phone_check.py    walk every screen at 320 / 375 px
                        figkit.py, figprev.py, make_icons.py, parse_bank.py, crops.py,

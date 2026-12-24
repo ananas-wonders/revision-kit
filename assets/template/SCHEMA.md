@@ -27,3 +27,9 @@ Every question may also carry `steps`: an optional array of HTML hints, revealed
 `noPairWith` lists question ids that must not share a random mock with this one.
 
 **Student settings are not course fields.** `U.setup`, `U.accent`, `U.dailyGoal`, `U.events` and `U.eventsOff` live on each student's device. They travel in a backup file, never through sync. See "Settings that belong to the student" in `references/course-schema.md`.
+
+**Class-notes sections** say so explicitly: `kind: "class"` on the section, or `data-kind="class"` on its `<h3>`. Don't rely on the title.
+
+**Every card needs its own stable `id`** (`k-<ch>-<NN>`). Before updating a course students already use, run `check_course.py --strict --baseline <live course.js>` to catch ids that disappeared or changed.
+
+**Build files are not course fields.** `sources.json` (the ledger of source files) and the `verify/` scripts (saved calculation checks) live in `course-src/` and never reach `course.js`. See "Building from a source folder" in `references/course-schema.md`.
