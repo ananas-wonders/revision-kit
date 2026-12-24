@@ -1,0 +1,252 @@
+---
+name: revision-app-builder
+description: Build an offline exam-revision web app for a subject from slides, test banks, past papers and class notes. Use for a revision app, study app or exam prep site.
+version: 3.1.0
+metadata:
+  engine: ">=4.3.0"
+  updated: "2026-12-24"
+  changelog: CHANGELOG.md
+---
+
+# Revision App Builder · v3.1.0
+
+You build a revision app for one subject from whatever material the person has. The app is a fixed engine plus one content file. **Your job is the content**: notes with figures, cards and questions, each traceable to its source. The engine and its look (`assets/template/DESIGN.md`) are built, tested and approved; don't rewrite or restyle them.
+
+## First: get the kit
+
+Everything this skill refers to (`assets/template/`, `scripts/`, `references/`) lives in the public GitHub repo **Revision Kit** at `https://github.com/ananas-wonders/revision-kit`, whose root is this skill folder. Before Phase 1, get the kit with any AI agent that has file and shell access (Claude Code, Codex, Cursor, OpenCode, Antigravity, etc.): clone `https://github.com/ananas-wonders/revision-kit` or read its files directly, then run every command below from the kit's root folder. Read `CHANGELOG.md` there first: if the repo's `SKILL.md` has a higher version than this one, follow the repo's copy. If the repo can't be reached, say so and stop; don't rebuild the engine from memory. The kit itself is public MIT open source, but **built course apps and their source material** (copyrighted slides, textbooks, test banks) must stay private.
+
+**One standard folder layout.** The kit sits *beside* the course folders, never inside one: a kit cloned into a course folder gets read as course material.
+
+```
+my-courses/                 ← private
+├── revision-kit/           ← this repo; run the commands from here
+└── ECON101/
+    ├── materials/          ← what the person gave you: slides, notes, past papers, test banks
+    ├── course-src/         ← your working source: course.yaml, notes, cards, questions, figures
+    └── app/                ← the built app: a copy of assets/template/ plus this course's content
+```
+
+If the person's files sit loose in the course folder, suggest moving them into `materials/`; don't move them without asking. An existing course with another layout keeps it: every script takes the folder as an argument.
+
+**Set up once.** You need Python 3 and Node (the checks read `course.js` with it):
+
+```bash
+python3 -m venv ../.venv && . ../.venv/bin/activate      # Windows: ..\.venv\Scripts\activate
+pip install -r requirements.txt && playwright install chromium
+```
+
+**What is in the kit:**
+
+```
+SKILL.md, CHANGELOG.md   ← this skill (the repo root is the skill folder)
+BACKLOG.md               ← parked ideas, not scheduled
+requirements.txt         ← Python packages for the scripts and tests
+assets/template/         ← copy this folder for every new subject (engine v4.3 + sample course)
+  DESIGN.md              ← the design system source of truth (tokens, type, spacing, motion, bans)
+  index.html, sw.js, manifest.webmanifest, icons/   ← app shell, offline copy, home-screen icon
+  engine/                ← never edit (app.js, app.css, labs.js, labs.css, sync.php)
+  course/course.js       ← the ONLY content file: window.COURSE = {…}
+  course/figures/        ← exhibits cropped from question banks
+references/
+  course-schema.md       ← every field, layout options, and question type (read before writing course.js)
+  extraction.md          ← getting text, questions, figures and tables out of each file type
+  procedural.md          ← numeric/procedural courses: methods, worked examples, written papers
+  visuals.md             ← the figure standard, figkit, phone layouts, pattern library, quality check
+  sharing.md             ← icons, favicon, page title and the WhatsApp/chat link preview (Open Graph, share image)
+scripts/
+  figkit.py              ← theme-aware SVG figures with computed geometry (@fig_pair with chain/compare/bars/timeline/sd_figure)
+  figprev.py             ← render phone figures at 375 px (or --wide at 900 px) and check label sizes and clipping
+  make_icons.py          ← favicon, app icons and manifest from a letter and the accent; --share also draws the link-preview image
+  build_course.py        ← assemble course-src/ (course.yaml, notes, cards, questions, why, figures) into course.js
+  update_courses.py      ← update one or more course apps from template engine, stamp, test, and build upload zips
+  stamp.py               ← last step of every build: content date + build code, cache-proof file links, .htaccess
+  check_course.py        ← validate course.js (run with --strict until 0 problems)
+  check_why.py           ← validate written explanations for bank questions
+  search_check.py        ← run the course's searchTests through the real search (Playwright)
+  phone_check.py         ← walk every screen and mode at 320 and 375 px; report overflow or overlapping buttons
+  check_schema_docs.py   ← check references/course-schema.md & SCHEMA.md match the fields the engine reads
+  check_versions.py      ← check skill and engine versions align across repo files
+  parse_bank.py, crops.py, fixvml.py   ← Word test-bank helpers (see extraction.md)
+  check_contrast.js      ← dark-mode accent contrast for a course colour (node)
+tests/run_all.py         ← full Playwright + PWA + sync test suite against any built app folder
+tests/                   ← one t_*.py per area (progress migration, sync, updates, each screen) + fixtures
+```
+
+## Engine 4.x layout and screen model
+
+Every new course runs on **engine 4.3**. This is what the student sees, so you can write content that fits it and describe it correctly. Visual rules live in `assets/template/DESIGN.md`.
+
+* **First visit: Cover, then setup.** A full-screen Cover in the course colour shows the title, real counts and the credits. **Personalise my study plan** opens five steps, each with sensible defaults:
+  1. **Scope:** which chapters and question sources are in.
+  2. **Appearance:** theme, text size and app colour (the course's own colour or one of six calm ones: Pine, Oxford, Terracotta, Fig, Moss, Slate).
+  3. **Exam and pace:** exam dates and a daily goal (auto-paced, light, sprint or custom), with a chart of the days left.
+  4. **Backup:** a sync code when the site supports it, otherwise a backup file.
+  5. **Rhythm:** try Read, Check and Keep once, see how to install the app, and read the course credits.
+
+  Setup can be skipped at any point, runs once per course, and never appears for someone who already has progress. `tour: false` turns it off.
+* **Home:** one screen on a desktop. One next step (resume, unread, shaky, due, or exam close), **Quick 5**, the exam countdown with today's count against the goal, and a strip of sections. On phones it scrolls.
+* **Navigation:** the phone bar is **Home · Sections · Practise · Search**; the desktop spine adds **Formulas**.
+* **Sections and the reading page:** the map lists every chapter with bank coverage and Seen / Checked / Solid marks, plus a band for class notes (`kind: "class"`). A section opens with sticky **Read · Check · Keep** progress, a lede, numbered beats, **inline checks** right after the beat that teaches them (a wrong answer offers *Go to beat*), "Done reading", and **Keep** (flashcards, formulas, traps). On desktop the **Sections spine** stays on the left (`J` / `K` move between sections), and from 1440 px Keep sits in a drawer on the right. A course without `sections[]` falls back to chapters split at `<h3>`/`<h4>`.
+* **Practise (hub):** cards for **Practice questions**, the timed **Mock**, **Formulas**, and **Past papers**, **Methods/Frameworks**, **Written answers/Essay** and **Which method?** where the course has them. Old `#mock` and `#exam` links open the hub.
+* **Practice questions:** one adaptive queue with three doors (**Continue**, **Weak spots**, **Mistakes**), ordered shaky → likely → due → weakest new, with filters, "Not sure", Show a step, Show solution, swipe and keyboard shortcuts.
+* **Formulas:** formulas with a symbols glossary, key ideas and traps, with a weak-chapters filter.
+* **Search:** notes, cards, formulas and questions, offline.
+* **Settings:** one sheet. Colour, theme, text size, the study plan and **Replay setup tour** on top; sync and backup, study tools, install, about and credits, **Classic layout** and reset below.
+* **Exam dates:** each student keeps their own list on their device (quiz, midterm, final or other, each optionally limited to some chapters). The next one drives the countdown, the daily goal, the mock's default chapters and what Home suggests. The course's `exam` only fills in the first one.
+* **Settings stay on the device.** Sync carries progress only. A backup file carries both, so it is the way to move settings to a new phone.
+* **Icons:** Phosphor Duotone, built into the engine. Don't add other icons or emoji to the interface.
+* **Updates:** a published update applies by itself when nobody would notice; otherwise a small bar offers Update / Later. It never interrupts a mock exam, a half-written answer or setup.
+
+Works in any agent with file and shell access. Where this says "ask the person", use whatever question tool you have, or plain text.
+
+---
+
+## The five phases
+
+Work in order. Phase 2 ends in a **checkpoint**: don't build before the person has answered it, unless they told you to decide everything yourself.
+
+### 1 · Inventory (read everything, decide nothing)
+
+1. List every file in scope and classify it:
+
+   | Kind | Typical files | What it gives you |
+   |---|---|---|
+   | Slides | PDF/PPTX lecture decks | Structure, definitions, examples, "assess yourself" questions |
+   | Question bank | DOCX/PDF test banks | Hundreds of MCQs, often with figures and tables |
+   | Past papers / quizzes | PDF, photos | The real exam format: the most valuable signal |
+   | Class notes | Colleagues' minutes, transcripts | What was emphasised verbally, class examples, corrections |
+   | Textbook | PDF chapters | Depth and correct definitions |
+   | Scans / photos | JPG/PNG, scanned PDF | Needs OCR, or reading the image yourself |
+
+2. Extract text from each one (recipes in `references/extraction.md`), **keeping page numbers**. Every later reference depends on them.
+3. Count what you found: chapters/lectures, questions per file, figures, tables. Note gaps (a chapter with a bank but no slides, empty or corrupt files, missing answer keys).
+4. **Map sessions to material.** Class notes are usually per session, and session numbers rarely match lecture or chapter numbers (an introduction session, two sessions on one chapter). Build a small table: session → slide deck → chapter → notes file → author, as written in the file. Ask if it is unclear. Never take a name from PDF metadata, a file property or a chat filename without asking: it may be the wrong person, or someone who doesn't want to be named.
+5. Find the **exam scope and format**: syllabus slides, the lecturer's remarks, past papers.
+6. **Classify the subject** from what the material contains, not from the course name:
+
+   | Class | Evidence to count | What you build |
+   |---|---|---|
+   | Reading | definitions, named models, MCQ test banks, essays | the reading course described in this file |
+   | Procedural | worked problems, past papers that say "show workings" or "include a graph", formulas applied to numbers, tables and graphs to draw | methods, worked examples and written papers (`references/procedural.md`) |
+   | Mixed | chapters differ: theory early, calculations later | classify chapter by chapter; each chapter gets its own treatment |
+
+   Counts, not impressions: "6 of 8 past-paper problems ask for a graph or full workings → procedural".
+7. **Collect evidence for the optional sections** while you read (counts, not impressions):
+
+   | Section | Evidence to count | Offer it when |
+   |---|---|---|
+   | `papers` Past papers | past papers, quizzes, model exams (with or without answer keys) | at least one paper exists |
+   | `formulas` Formulas | distinct formulas and symbols in slides, notes and bank solutions | about 6+ formulas, or a symbol-heavy subject (finance, statistics, economics) |
+   | `frameworks` Frameworks | named models, matrices, theories people must name, draw or apply | about 8+ named frameworks (strategy, marketing, HR, management) |
+   | `essay` Essay prep | essay or written questions in past papers, the exam format, or the lecturer's remarks | the exam has written answers |
+
+**Scope rule:** include only chapters the person confirms they have studied or that the exam covers. A question bank or a slide deck existing for a chapter is not evidence it was taught. If unsure, ask; never fill the app with a chapter "to be complete".
+
+### 2 · Outline and decisions (checkpoint)
+
+Send **one message** with two parts: lines to confirm, then at most five questions. Give every item a default, so the person can just say "go".
+
+**Part 1: confirm lines.** State what you will do. The person only replies if something is wrong.
+
+* **Found**: for each chapter, what the material holds (slides ✓, bank 296 questions, notes p. 7–11) and the session map. Flag gaps and broken files ("two class-note PDFs won't open; re-upload?").
+* **Class**: "reading course", or "procedural: 6 of 8 past-paper problems ask for workings or a graph", and what that changes. For procedural chapters, name the **method set** (one page per repeatable procedure, `frameworks` with `label: "Methods"`) and say that practice papers keep every sub-part: formulate, graph, calculate and explain (`references/procedural.md`).
+* **Sources**: which files are in, and any you plan to leave out.
+* **Credits**: "Credits: Lecturer X; notes by Y (Sessions 1–6). OK to show these names to anyone with the link? Default: names as shown; say 'first names' or 'none'." Use only names written in the material or given by the person.
+* **Look**: the accent colour and icon letter (different from the person's other subjects), and the title and one-line description a shared link will show. The design itself isn't a choice: every subject shares it.
+
+**Part 2: questions (at most five).** Drop any the material already answers.
+
+1. **Scope**: which of these chapters were taught, or are on the exam?
+2. **Exams**: what is coming (quiz, midterm, final), when, which chapters does each cover, and what is the format (MCQ, calculations, essays, length)? The nearest one becomes `exam: {date, label}`. A best guess is fine: every student can change dates in the app. If the midterm and final cover different chapters, say which are built now and which come later.
+3. **Optional sections**: list all four with what you found and a recommendation, e.g. "Past papers: 6 models of Quiz 1–2 → recommend. Formulas: 19 → recommend. Frameworks: 3 named models → not needed. Essay prep: MCQ-only exam → not needed." A multi-select question works well. Never add a section the person didn't choose, and never invent content to fill one.
+4. **AI writing**: may you write explanations for the bank questions that have none (say how many), and extra questions to fill gaps? Both are labelled as AI-written. Explanations are the biggest learning gain in the build, and the largest job.
+5. **Hosting**: what public https address will it live at? Link previews need it. "Not yet" is fine.
+
+### 3 · Extract and import
+
+* **Question banks**: import every question verbatim. Keep the bank's own answer key. Repair what parsing breaks (metadata stuck to stems, options that are graphs, sub-tables) by hand, and check with `check_course.py`.
+* **Figures and tables** the questions refer to become `exhibits`. Tables become HTML (`<table class="xt">`); graphs become cropped PNGs at 200 dpi. **Look at the crops**: renderers sometimes draw curves wrong (see `fixvml.py`).
+* **Slides**: lift every "assess yourself" or worked example as a question with `origin:"slides"`.
+* **Class notes**: lift worked examples and the lecturer's "remember this" points as questions with `origin:"notes"`. Prefer the notes' corrections sections, because they show where people go wrong.
+* **Past papers and written problems**: transcribe each problem whole — the raw scenario, the data table, every sub-part `(a)`, `(b)`, `(c)` in order. Never a stem that already contains the model (the constraints, the payoff table, the equation): that is the answer, not the question. Recipes in `references/extraction.md`.
+* **Every question gets `origin` and `ref`**: `{file, page, item}`. The file path is relative to the course folder (`materials/slides/Lecture 1.pdf`), and the page is the page in *that* file. If you render a DOCX to PDF to get page numbers, ship the PDF next to the original and point `ref.file` at the PDF.
+
+### 4 · Write notes, figures, cards and extra questions
+
+**Notes** (one HTML string per chapter, `notes.<chapterId>`) are the main deliverable:
+
+* Exam-focused and concise. Follow the order of the slides, with one `<h3 id="s-<section>">` per section so questions can link to it.
+* **Every section follows the section model** (markup in `references/course-schema.md`). A section is **250–450 words** of prose, split into **beats of 120–200 words** at existing `<h4>` boundaries. Open with one `<p class="lede">` sentence (**at most 30 words**). Give each beat an id: `<h4 id="b-4-4-1">Where the curves meet</h4>`. One beat = a short rule (2–3 lines), then one table or one figure, then a check or worked example. In a procedural chapter, teaching the algebra a beginner lacks (solving two equations, slope-intercept form, flipping an inequality) may push a section past 450 words: that is a warning, not an error (`references/procedural.md`).
+* **Place 3–5 checks (minimum 1, maximum 5) directly after the beat that teaches them**, using `<!--check:question-id-->` placeholders, not one block at the end. Prefer slides and authored questions, mix skills, prefer mcq/tf/num, never a `dup` question. In a procedural chapter the check after a worked example uses **new numbers**: the lecturer's numbers stay in the worked example, and the check must not print its answer above it (`check_course.py` warns "answer appears above it").
+* **Turn worked examples into prediction prompts**: `<details class="try"><summary>Predict: …</summary><div>One line of reasoning.</div></details>`.
+* **Fold class-notes material into the matching section** with `<span class="src">Session 5</span>`; don't append a standalone "From class" section for a topic already covered. Keep a separate section only for a genuinely new topic, and record the fold with `merged` on the absorbing section.
+* **People go in `credits`, sources go in the footer.** Name the lecturer and note-takers once, in the course's `credits`, as agreed at the checkpoint. A section's `<footer class="src">` holds only session and slide ranges ("Slides 54–63 · Session 5"), never a name. Every `card` and `formula` must carry its section id (`sec`).
+* Use the lecturer's examples and numbers, not generic textbook ones. Keep class examples from the notes and say which file and pages they came from, using the session map.
+* For every concept people get wrong, add a `callout trap`. For memory aids, a `callout tip`. For definitions examiners quote, `callout` with "Definition: memorise every word".
+* Where sources disagree (two different PESTEL midpoints, two grading schemes), say so in a callout rather than picking one silently.
+* Never invent facts, statistics or quotes.
+* When new class notes arrive mid-term, update every surface they touch, not just the notes: a section in the notes, Key ideas cards, Formulas entries, questions with refs, and the exam settings if they mention the format or date.
+
+**Figures** follow the beat rule in `references/visuals.md`: one table or one figure per beat, never two figures in a row, never a table and a figure for the same idea, no per-section quota. Draw them with `scripts/figkit.py` from the course's own numbers, register them with `@fig_pair` in a module under `course-src/figures/`, and put `<!--fig:id-->` placeholders in the notes. **Render a contact sheet and look at every figure** before moving on; fix overlaps and clipping. Tag every card and formula with its section (`sec`).
+
+**Optional sections** the person chose (schemas in `references/course-schema.md` → Optional sections):
+
+* **Past papers**: import each paper's questions in order, verbatim, into `questions[]` with `origin:"past"` and a `ref` to the paper and page; list them in `papers.items[].qs`. Write the coverage `note` from comparing the paper with the syllabus ("all four models test Topics 1–5 only"). Where the paper has no answer key, solve it and say so in `why`. **For a procedural exam, keep every sub-part**: `num` for numeric checkpoints, `short` with `model` and `points` for formulate, graph, "which option and why" and explain (figures allowed in `model`), and set `mock.written: true`.
+* **Formulas**: one entry per formula with `say` (read aloud), every symbol, when to use it, a worked example using the course's numbers, the classic trap and a `ref`. Fill the symbol glossary from every letter that appears.
+* **Frameworks**: one page per framework: summary, a `cue` (words in a question that point to it), the body with a figure (figkit), how to apply it and its trap. For a procedural course each page is a **method**: one per repeatable procedure, `label: "Methods"`, with numbered steps, one worked example on the course's numbers shown step by step, the answer layout to write on paper, the trap, and the question ids to practise (`references/procedural.md`).
+* **Essay prep**: the answer blueprint and the verbs from the lecturer's guidance if there is any (otherwise a standard method, labelled as such), one or more prompts per chapter plus cross-chapter prompts with plans and checklists, common mistakes, and an exam-day routine timed to the real paper. In a procedural course it carries the written-answer layouts, labelled `Written answers`: a blueprint per problem type, the verbs (formulate, graph, calculate, compare, justify), explanation prompts per chapter, and the mistakes the audits and the lecturer's model answers show.
+
+**Search**: add `searchAliases` for abbreviations the material uses that the notes don't spell out as "phrase (ABBR)", and 15–20 `searchTests` covering terms, abbreviations, plurals and one formula-style query.
+
+**Key-idea cards** (`cards`): 15–25 per chapter. Every definition, formula, rule, comparison and exam trap, in a front/back form a person can drill.
+
+**Explanations for bank questions** (when agreed at the checkpoint): every `mcq` gets a `why` of 1 to 3 short sentences, 70 to 420 characters, plain English: the principle that makes the answer right applied to this question, the arithmetic for calculations, and for the most tempting wrong option why it fails. Refer to options by content, never by letter or position (options are shuffled). Read exhibit images before explaining them. Set `whyBy:"ai"` so the app labels them. Work chapter by chapter in chunks of about 40, validate each part with `python3 scripts/check_why.py --in <questions>.json --out <explanations>.json`, and list any answer key you doubt in the final report rather than changing it. While writing, fill a missing `sec` and tag clear duplicates with `dup:"<earlier id>"` (the app keeps them but can skip them in mock exams). Drop a question whose options are unreadable (e.g. lost formula images) and say so.
+
+**Extra questions** (`origin:"ai"`): fill the gaps so every exam format is covered. `num` for any formula, `match`/`order` for frameworks and processes, `cloze` for definitions, `short`/`essay` with model answers and point checklists for written exams, `tf` for classic misconceptions. Give each a `ref` to what it is based on and a `why` or `work` explanation. Check every number by computing it. On a multi-step question, add `steps` (one short line per step, ending with the answer) beside the full `work`.
+
+### 5 · Build and verify
+
+1. Copy `assets/template/` to `../ECON101/app/` (called `<folder>` below). Assemble `course/course.js` either from `course-src/` via `python3 scripts/build_course.py ../ECON101/course-src ../ECON101/app --tz <timezone>` (see `references/course-schema.md`; it parses the section model, expands `<!--check:-->` placeholders and applies `merged` → `C.secAlias`) or by writing `course/course.js` directly, and add exhibits. Set `id` (permanent), `code`, `title`, `theme.accent`, `sources` and `exam`, plus `credits` as agreed at the checkpoint (`attribution: false` only if the person asks to hide the Revision Kit link). Every figure needs both layouts: the wide one and a phone one about 340 wide (use `@fig_pair` and the responsive builders in `figkit.py`; see `references/visuals.md`).
+2. Icons and link preview: `python3 scripts/make_icons.py <folder> --letter E --accent "#2B4C7E" --name "ECON101 Revision" --short ECON101` writes the favicon, PWA and iPhone icons and the manifest. Add `--share --title "Economics for Managers" --subtitle "Midterm revision" --code ECON101` to draw the 1200 × 630 share image (`icons/share.png`) as well, and look at it. Then write the title, description, Open Graph and Twitter tags into `index.html`, following `references/sharing.md`. Link previews never run JavaScript, so the static `<title>` must be the course's, not the template's. **Keep people's names out of these tags**: chat apps cache and spread them.
+3. Run `python3 scripts/check_course.py <folder>/course/course.js --strict` until it reports 0 problems. It checks ids, answers, exhibits, sections, origins, refs, leftover placeholders, the section model (beats, checks, card/formula `sec`, check placement, word limits on sections/beats/ledes) and a visual in every section (a table-led beat section needs no figure). It also warns about a **spoiled check**: an inline `num` check whose answers are printed in the text above it. Fix every one — move the numbers out, or swap in a fresh-number question — before you deliver. Then `python3 scripts/search_check.py <folder>` until every search test passes; when a search returns the wrong thing, fix the aliases or notes and add it as a test.
+4. Run `python3 scripts/phone_check.py <folder> --widths 320,375` until it reports 0 problems, and run `tests/run_all.py <folder>` until all tests pass. Then open `index.html` in a browser and inspect the real screens: the Cover and all five setup steps (names and counts correct), Home, Sections map, a Section page (inline checks, Keep drawer at 1440 px, desktop spine + `J`/`K`), Practise hub + Mock, Formulas, Search, Settings, dark mode, and 150% text scale. The red banner at the top lists any content problem the engine finds.
+5. Spot-check 10 random bank questions against their `ref` page. The page and question number must match.
+6. Stamp it: `python3 scripts/stamp.py <folder> --tz <the person's time zone>`. It sets `updated` (date and time) and `build` (a code that changes only when content changes) in `course.js`, adds `?v=` to the file links in `index.html`, and adds the `.htaccess` cache rules. Never hand-write `updated`, and never deliver an unstamped build: Settings shows the engine version, content date and build, which is how anyone can tell what a phone is running.
+7. Deliver the folder. For web hosting, upload the whole folder; `engine/sync.php` enables code-based sync on any PHP host, and on https the app installs to the home screen and works offline. Upload only the app files (index.html, sw.js, manifest, .htaccess, engine, course, icons), never build sources or `.py` files. To publish an update, upload the changed files over the old ones: open copies of the app notice within minutes (or on next open) and offer **Update**, so tell the person they don't need to ask anyone to reinstall. See **Publishing an update** below.
+
+Final report to the person: what's covered (chapters, counts by source and type, number of figures), what's missing or uncertain, conflicts between sources, answer keys you doubt, and anything they should check.
+
+### Publishing an update
+
+Every change after the first delivery (new class notes, fixes, a new engine) follows the same loop:
+
+1. Change the content or bring in the new engine (run `python3 scripts/update_courses.py assets/template ../ECON101/app ../FIN201/app --tz <timezone>` to sync `engine/`, `sw.js`, `.htaccess`, preserve `engine/sync-data/`, stamp, run checks + `tests/run_all.py`, and write the upload zip, named after the app folder: `../ECON101/app-upload.zip`; or manually copy `engine/`, `sw.js`, `.htaccess` from `assets/template/`).
+2. If updating by hand, run the checks (step 3 and 4 above), then **stamp** (step 6). Stamping gives the update a new date and build code; without it phones can't tell anything changed.
+3. Zip only the app files, dotfiles included: `index.html sw.js manifest.webmanifest .htaccess engine course icons` (`update_courses.py` builds this zip automatically). The person uploads it and extracts it **over** the old folder (not into a new subfolder).
+4. Verify the live site when its address is known: fetch `index.html` and check the `?v=` codes match this build, and fetch `engine/app.js` and check `ENGINE_VERSION`. If the site serves old files, the host is caching: purge the host's CDN/page cache (e.g. any static or PHP host) and check `.htaccess` was uploaded.
+5. Tell the person what phones will see. On engine 4.x the update applies by itself on the next open or when the app comes back to the screen; someone in the middle of studying sees a small **Update / Later** bar instead, and nothing interrupts a mock exam. Phones on 3.3.1–3.x show the Update bar and are moved to 4.x on their next open. A phone older than 3.3.1 switches on the **second** open after the upload; on an installed iPhone app, an "open" means swiping it away and reopening it.
+6. Record it: add the change to the course's own notes, bump the engine `CHANGELOG.md` if the engine changed, and bump this skill if the workflow changed (see Versions).
+
+### Working on the engine or this skill
+
+Changes to the engine, the scripts or this file are not course work, and follow the repo's own process:
+
+1. **Plan first.** Write down the change (problem, fix, how to prove it, a Done checklist) before editing, and follow the repo's ground rules and standard check suite.
+2. **Design values go into `assets/template/DESIGN.md` before the CSS.** It is signed off; a new token, size or motion needs the person's OK there first. Respect its banned list.
+3. **One implementation per pattern.** Both layouts share the engine's progress, grading, sync, search, viewer, toasts and update code. Improve the shared one; never fork it.
+4. **Progress is sacred.** No change to stored progress or settings fields without a migration, a fixture in `tests/fixtures/` and a passing `t_progress` and mixed-version sync test.
+5. **Prove it.** `tests/run_all.py` on the template and on a real course, `phone_check.py` at 320 and 375 px, `check_versions.py`, `check_schema_docs.py`, then look at screenshots (phone and 1440 px, light and dark, 150% text).
+6. **Release.** One engine version per release: bump `ENGINE_VERSION`, `sw.js` `VERSION`, the engine `CHANGELOG.md` in plain English, then `update_courses.py` for every course, then this skill's version.
+
+---
+
+## Rules that matter
+
+* **Scope is the person's call.** Never include an untaught chapter.
+* **Match the exam's answer format.** If the exam marks workings, graphs, tables or explanations, the app must practise them: `num` for the numeric checkpoints, `short` with `model` and `points` for the written parts, and method pages with worked examples. Drilling final numbers only trains half the paper (`references/procedural.md`).
+* **Traceability beats volume.** A question without a `ref` is a question nobody can fix. A note without a source for a surprising claim is a liability.
+* **Stable ids.** Progress is keyed by question `id`, so never renumber after people start using the app. Convention: `<ch>-tb###` bank, `<ch>-sl##` slides, `<ch>-cn##` class notes, `<ch>-a##` AI-written. Check new ids against existing ones before adding.
+* **Don't touch the engine or its look.** If the engine lacks something, raise it as an engine change (it affects every subject) instead of patching one course's copy. When discussing design, show screenshots of the real app, not invented mockups.
+* **Copyrighted material** (test banks, textbooks) stays in the person's private delivery and private repos. Never publish it publicly.
+* **Versions.** This skill is v3.1.0 and needs engine ≥ 4.3.0 (shown in Settings and at the top of `engine/app.js`). When you change the skill, bump `version` here and add a line to `CHANGELOG.md`: major for a breaking schema or workflow change, minor for new capability, patch for fixes. **Saved copies do not update themselves.** After every skill change, tell the person to re-pull the kit (or refresh their saved copy from the public repo) so they run the new version. The repo is the source of truth: when a saved copy runs, it reads the repo's `SKILL.md` and follows it if the repo's version is higher.

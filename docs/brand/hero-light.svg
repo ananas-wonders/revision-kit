@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-labelledby="t d">
+<title id="t">Revision Kit</title>
+<desc id="d">Turn slides, notes and past papers into an offline revision app with one AI prompt.</desc>
+<rect x="8.5" y="8.5" width="1183" height="323" rx="20" fill="#F8F4EC" stroke="#E3D9C9"/>
+<rect x="72" y="70" width="64" height="64" rx="15" fill="#0F5C58" stroke="#0F5C58" stroke-opacity=".55"/>
+<text x="104" y="117" text-anchor="middle" font-family="Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif" font-size="42" font-weight="700" fill="#FFFDF8">R</text>
+<text x="160" y="122" font-family="Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif" font-size="60" font-weight="700" letter-spacing="-1.2" fill="#241F1A">Revision Kit</text>
+<rect x="72" y="160" width="56" height="3" rx="1.5" fill="#87600F"/>
+<rect x="136" y="161" width="420" height="1" fill="#E3D9C9"/>
+<text font-family="Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif" font-size="23" fill="#574F44"><tspan x="72" y="204">Turn slides, notes &amp; past papers into an offline</tspan><tspan x="72" y="236">revision app — with one AI prompt.</tspan></text>
+<text x="72" y="286" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12.5" letter-spacing="1.4" fill="#6F6659">OFFLINE PWA <tspan fill="#87600F">·</tspan> 9 QUESTION TYPES <tspan fill="#87600F">·</tspan> ZERO DEPENDENCIES <tspan fill="#87600F">·</tspan> MIT</text>
+<rect x="784" y="64" width="344" height="236" rx="12" fill="#F1EADE" stroke="#E3D9C9"/>
+<rect x="1112" y="130" width="34" height="28" rx="6" fill="#0F5C58"/>
+<rect x="1112" y="166" width="34" height="28" rx="6" fill="#87600F"/>
+<rect x="1112" y="202" width="34" height="28" rx="6" fill="#E9E0D0"/>
+<rect x="772" y="52" width="344" height="236" rx="12" fill="#FFFDF8" stroke="#E3D9C9"/>
+<text x="796" y="84" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#241F1A">Sections</text>
+<text x="1092" y="84" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" letter-spacing=".8" fill="#6F6659">SEEN · CHECKED · SOLID</text>
+<rect x="796" y="96" width="296" height="1" fill="#EEE6D9"/>
+<text x="796" y="124" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="600" fill="#0F5C58">1.1</text>
+<rect x="830" y="115" width="150" height="7" rx="3.5" fill="#E9E0D0"/>
+<rect x="830" y="128" width="96" height="2" rx="1" fill="#EEE6D9"/>
+<rect x="830" y="128" width="88" height="2" rx="1" fill="#0F5C58"/>
+<circle cx="1040" cy="120" r="6.5" fill="#2E6B45"/>
+<path d="M1037 120l2 2.2 4-4.4" fill="none" stroke="#FFFDF8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1062" cy="120" r="6.5" fill="#2E6B45"/>
+<path d="M1059 120l2 2.2 4-4.4" fill="none" stroke="#FFFDF8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1084" cy="120" r="6.5" fill="#2E6B45"/>
+<path d="M1081 120l2 2.2 4-4.4" fill="none" stroke="#FFFDF8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="796" y="155" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="600" fill="#0F5C58">1.2</text>
+<rect x="830" y="146" width="124" height="7" rx="3.5" fill="#E9E0D0"/>
+<rect x="830" y="159" width="96" height="2" rx="1" fill="#EEE6D9"/>
+<rect x="830" y="159" width="71" height="2" rx="1" fill="#0F5C58"/>
+<circle cx="1040" cy="151" r="6.5" fill="#2E6B45"/>
+<path d="M1037 151l2 2.2 4-4.4" fill="none" stroke="#FFFDF8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1062" cy="151" r="6.5" fill="#2E6B45"/>
+<path d="M1059 151l2 2.2 4-4.4" fill="none" stroke="#FFFDF8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1084" cy="151" r="6" fill="none" stroke="#2E6B45" stroke-width="1.5" stroke-dasharray="2.4 2"/>
+<rect x="786" y="169" width="316" height="30" rx="7" fill="none" stroke="#0F5C58" stroke-opacity=".55"/>
+<text x="796" y="186" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="600" fill="#0F5C58">1.3</text>
+<rect x="830" y="177" width="160" height="7" rx="3.5" fill="#E9E0D0"/>
+<rect x="830" y="190" width="96" height="2" rx="1" fill="#EEE6D9"/>
+<rect x="830" y="190" width="53" height="2" rx="1" fill="#0F5C58"/>
+<circle cx="1040" cy="182" r="6.5" fill="#2E6B45"/>
+<path d="M1037 182l2 2.2 4-4.4" fill="none" stroke="#FFFDF8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1062" cy="182" r="6" fill="none" stroke="#2E6B45" stroke-width="1.5" stroke-dasharray="2.4 2"/>
+<circle cx="1084" cy="182" r="6" fill="none" stroke="#E9E0D0" stroke-width="1.5"/>
+<text x="796" y="217" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="600" fill="#0F5C58">2.1</text>
+<rect x="830" y="208" width="112" height="7" rx="3.5" fill="#E9E0D0"/>
+<rect x="830" y="221" width="96" height="2" rx="1" fill="#EEE6D9"/>
+<rect x="830" y="221" width="29" height="2" rx="1" fill="#0F5C58"/>
+<circle cx="1040" cy="213" r="6" fill="none" stroke="#2E6B45" stroke-width="1.5" stroke-dasharray="2.4 2"/>
+<circle cx="1062" cy="213" r="6" fill="none" stroke="#E9E0D0" stroke-width="1.5"/>
+<circle cx="1084" cy="213" r="6" fill="none" stroke="#E9E0D0" stroke-width="1.5"/>
+<text x="796" y="248" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="600" fill="#0F5C58">2.2</text>
+<rect x="830" y="239" width="138" height="7" rx="3.5" fill="#E9E0D0"/>
+<rect x="830" y="252" width="96" height="2" rx="1" fill="#EEE6D9"/>
+<circle cx="1040" cy="244" r="6" fill="none" stroke="#E9E0D0" stroke-width="1.5"/>
+<circle cx="1062" cy="244" r="6" fill="none" stroke="#E9E0D0" stroke-width="1.5"/>
+<circle cx="1084" cy="244" r="6" fill="none" stroke="#E9E0D0" stroke-width="1.5"/>
+<rect x="796" y="264" width="9" height="9" rx="2" fill="#2E6B45"/>
+<rect x="810" y="264" width="9" height="9" rx="2" fill="#2E6B45"/>
+<rect x="824" y="264" width="9" height="9" rx="2" fill="#2E6B45"/>
+<rect x="838" y="264" width="9" height="9" rx="2" fill="#2E6B45"/>
+<rect x="852" y="264" width="9" height="9" rx="2" fill="#2E6B45"/>
+<rect x="866" y="264" width="9" height="9" rx="2" fill="#2E6B45"/>
+<rect x="880" y="264" width="9" height="9" rx="2" fill="#87600F"/>
+<rect x="894" y="264" width="9" height="9" rx="2" fill="#87600F"/>
+<rect x="908" y="264" width="9" height="9" rx="2" fill="#E9E0D0"/>
+<rect x="922" y="264" width="9" height="9" rx="2" fill="#E9E0D0"/>
+<rect x="936" y="264" width="9" height="9" rx="2" fill="#E9E0D0"/>
+<rect x="950" y="264" width="9" height="9" rx="2" fill="#E9E0D0"/>
+<rect x="964" y="264" width="9" height="9" rx="2" fill="#E9E0D0"/>
+<rect x="978" y="264" width="9" height="9" rx="2" fill="#E9E0D0"/>
+<text x="1092" y="272" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" fill="#87600F">EXAM IN 12 DAYS</text>
+</svg>

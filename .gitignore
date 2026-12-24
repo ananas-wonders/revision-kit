@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+assets/template/engine/sync-data/
+_screens/
+.cortexkit/
+.claude/
+
+# Course source material (copyrighted, never commit)
+materials/

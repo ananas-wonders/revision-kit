@@ -1,0 +1,18 @@
+# Python packages used by the revision-app-kit scripts.
+# Install into a virtualenv:  python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+# Browser tests also need the Chromium browser:  playwright install chromium
+
+# Icons and the 1200x630 share card (scripts/make_icons.py)
+pillow
+
+# Browser-driven checks: phone_check.py, search_check.py, tests/run_all.py
+playwright
+
+# HTML/XML parsing helpers used by extraction and figure scripts
+lxml
+# Extract content from source .docx files (slides/notes/question banks)
+python-docx
+# Read source PDFs (slides, past papers, test banks)
+pymupdf
+# Parse course.yaml course definitions (scripts/build_course.py)
+pyyaml
