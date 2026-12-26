@@ -9,12 +9,12 @@
 **Give your AI agent a folder of course files. Get back a calm, offline study app you can install on your phone.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-0F5C58?style=flat-square)](LICENSE)
-[![Skill v3.2.0](https://img.shields.io/badge/skill-v3.2.0-87600F?style=flat-square)](CHANGELOG.md)
+[![Skill v3.3.0](https://img.shields.io/badge/skill-v3.3.0-87600F?style=flat-square)](CHANGELOG.md)
 [![Engine v4.3.0](https://img.shields.io/badge/engine-v4.3.0-0F5C58?style=flat-square)](assets/template/CHANGELOG.md)
 [![Offline PWA](https://img.shields.io/badge/offline-PWA-574F44?style=flat-square)](#what-you-get)
 [![Zero dependencies](https://img.shields.io/badge/app%20dependencies-zero-2E6B45?style=flat-square)](#manual-usage-requirements--repo-map)
 
-**Skill:** `revision-app-builder` v3.2.0 · **Engine:** v4.3.0
+**Skill:** `revision-app-builder` v3.3.0 · **Engine:** v4.3.0
 
 </div>
 
@@ -196,6 +196,7 @@ Each zip lands beside its app (`ECON101/app-upload.zip`). Upload it over the old
 
 ```bash
 python3 scripts/check_course.py <app>/course/course.js --strict   # content: 0 problems
+python3 scripts/verify_loop.py status <course-src> <app>/course/course.js   # a second reader agrees with the sources: PASS
 python3 scripts/search_check.py <app>                              # search tests
 python3 scripts/phone_check.py <app> --widths 320,375              # phone layouts
 python3 tests/run_all.py <app>                                     # full regression suite
@@ -240,6 +241,7 @@ scripts/            ← preflight.py      list missing tools before you start
                        build_course.py   assemble course.js from a source folder
                        update_courses.py update many apps to a new engine, check, zip
                        stamp.py          content date + build code + cache-proof links
+                       verify_loop.py    independent verification against the sources
                        check_course.py   validate course.js (--strict; --baseline for a live course)
                        search_check.py   run the course's search tests
                        phone_check.py    walk every screen at 320 / 375 px

@@ -159,4 +159,5 @@ Phones are where people revise, and a 720-wide drawing shrunk to a 375 px screen
 1. Render every figure through the engine CSS with the real fonts (Archivo, Literata, Chivo Mono) and **look at a contact sheet**, light and dark, at desktop width. In an early build the first pass had overlapping labels, clipped boxes and a misplaced highlight band; only looking caught them.
 2. Fix labels sitting on lines, text past a box edge, axis labels clipped at the top, tick labels duplicated by guide labels, ASCII hyphens used as minus signs, and empty space at the bottom of the canvas.
 3. On phones, check that each figure shows its phone drawing, fits the screen width without scrolling sideways, and has no label under 10 px. (A figure with *no* phone layout falls back to a 560 px drawing that scrolls sideways. That is a safety net for old courses, not a finished figure.)
-4. Check every number against its source once more.
+4. Run `python3 scripts/verify_loop.py lint <app>/course/course.js`: it flags numbers that appear in only one of the two drawings, or only in the caption.
+5. Then let someone else check it. The verification loop ([`verification.md`](verification.md)) gives a fresh reader the rendered images and the source, and compares what they read with what you drew.

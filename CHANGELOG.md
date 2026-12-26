@@ -2,6 +2,15 @@
 
 Versioning: MAJOR = breaking change to the course schema or workflow · MINOR = new capability · PATCH = fixes and wording.
 
+## 3.3.0 (2026-12-26)
+- Still needs engine 4.3.0. Apps you have already built don't change.
+- **Someone else checks the work.** A new verification loop (`scripts/verify_loop.py`, guide in `references/verification.md`) gives a second reader the sources and the questions without the answers. They answer for themselves, and the script compares.
+- **Charts are read, not assumed.** Every figure is drawn in both layouts and handed over as an image. The reader lists what it shows, and a report that misses numbers in the drawing is refused.
+- **It keeps going until it's clean.** Mistakes are fixed and checked again, a dispute goes to a second verifier, and after three rounds the person decides. One wrong question means the rest of that file is checked too.
+- **Only new work is checked.** Verdicts are saved in `course-src/verification/ledger.json`, so adding a lecture reopens only what changed.
+- `verify_loop.py lint` finds figures whose phone and desktop drawings disagree, captions with numbers that appear nowhere else, and uneven tables.
+- This replaces "check by risk" in phase 5.
+
 ## 3.2.0 (2026-12-24)
 - Still needs engine 4.3.0. Apps you have already built don't change.
 - **Check your tools first.** `scripts/preflight.py` lists everything that is missing (LibreOffice, Poppler, Python packages) before the work starts, so you're asked once instead of halfway through.

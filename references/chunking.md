@@ -14,7 +14,7 @@ A smaller course doesn't need this. If your agent can't run sub-agents, follow t
 | 4. Import the banks | lead | `bank/<ch>/`: questions, exhibits, `why_template.json`, `review_queue.json` |
 | 5. Write | one author per chapter, in parallel | that chapter's files only |
 | 6. Integrate | one integrator | the built app, all checks passing |
-| 7. Review | one fresh reviewer per chapter | a list of fixes with refs |
+| 7. Verify | one fresh verifier per chapter, then a reviewer | `verification/ledger.json`, PASS |
 
 Don't start step 5 until the section ids in `course.yaml` and the Lecturer Brief are final. Changing either later means redoing chapters.
 
@@ -95,14 +95,15 @@ Only one agent builds, because parallel builds overwrite each other's `course.js
 
 Integrate the first finished chapter before the rest. A misunderstanding about markup or ids is cheap to fix in one chapter and expensive in ten.
 
-## 5. A fresh reviewer per chapter
+## 5. A fresh verifier per chapter
 
-The reviewer didn't write the chapter. Give them the built chapter, `lecturer.md`, the sources and that chapter's `bank/ch4/review_queue.json`, but not the author's reasoning. They check:
+Run the independent verification loop ([`verification.md`](verification.md)): `verify_loop.py plan` writes one packet per chapter, so the chapters can be verified in parallel. The verifier gets the packet and the sources, and never the author's reasoning, `course-src/` or `course.js`.
 
-- Every item in the review queue against its source page, plus a random sample.
+Then one reviewer, who does get the built chapter and `lecturer.md`, checks what the packets don't cover:
+
 - Notation, rounding and wording against the Lecturer Brief.
 - Each `why`: could this sentence sit under a different question? If so, it goes back.
 - Coverage: every page of the chapter's sources is accounted for in `sources.json`.
 - No `[?]` left anywhere.
 
-The reviewer returns findings with an id and a page. The author fixes them, and the integrator rebuilds.
+Both return findings with an id and a page. The author fixes them, the integrator rebuilds, and the loop runs again until `status` prints PASS.

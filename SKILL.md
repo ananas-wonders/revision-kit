@@ -1,14 +1,14 @@
 ---
 name: revision-app-builder
 description: Build an offline exam-revision web app for a subject from slides, test banks, past papers and class notes. Use for a revision app, study app or exam prep site.
-version: 3.2.0
+version: 3.3.0
 metadata:
   engine: ">=4.3.0"
-  updated: "2026-12-24"
+  updated: "2026-12-26"
   changelog: CHANGELOG.md
 ---
 
-# Revision App Builder · v3.2.0
+# Revision App Builder · v3.3.0
 
 You build a revision app for one subject from whatever material the person has. The app is a fixed engine plus one content file. **Your job is the content**: notes with figures, cards and questions, each traceable to its source. The engine and its look (`assets/template/DESIGN.md`) are built, tested and approved; don't rewrite or restyle them.
 
@@ -53,6 +53,7 @@ references/
   extraction.md          ← getting text, questions, figures and tables out of each file type
   chunking.md            ← large courses (5+ chapters or 200+ questions): digests, one author per chapter, one integrator
   procedural.md          ← numeric/procedural courses: methods, worked examples, written papers
+  verification.md        ← the independent verification loop: who checks, what, and when it passes
   visuals.md             ← the figure standard, figkit, phone layouts, pattern library, quality check
   sharing.md             ← icons, favicon, page title and the WhatsApp/chat link preview (Open Graph, share image)
 scripts/
@@ -65,6 +66,7 @@ scripts/
   update_courses.py      ← update one or more course apps from template engine, stamp, test, and build upload zips
   stamp.py               ← last step of every build: content date + build code, cache-proof file links, .htaccess
   check_course.py        ← validate course.js (run with --strict until 0 problems; --baseline protects a live course)
+  verify_loop.py         ← independent verification: packets for a second reader, compares their answers, PASS when nothing is open
   check_why.py           ← validate written explanations for bank questions
   search_check.py        ← run the course's searchTests through the real search (Playwright)
   phone_check.py         ← walk every screen and mode at 320 and 375 px; report overflow or overlapping buttons
@@ -239,16 +241,21 @@ Work chapter by chapter in chunks of about 40, validate each part with `python3 
 2. Icons and link preview: `python3 scripts/make_icons.py <folder> --letter E --accent "#2B4C7E" --name "ECON101 Revision" --short ECON101` writes the favicon, PWA and iPhone icons and the manifest. Add `--share --title "Economics for Managers" --subtitle "Midterm revision" --code ECON101` to draw the 1200 × 630 share image (`icons/share.png`) as well, and look at it. Then write the title, description, Open Graph and Twitter tags into `index.html`, following `references/sharing.md`. Link previews never run JavaScript, so the static `<title>` must be the course's, not the template's. **Keep people's names out of these tags**: chat apps cache and spread them.
 3. Run `python3 scripts/check_course.py <folder>/course/course.js --strict` until it reports 0 problems. It checks ids, answers, exhibits, sections, origins, refs, leftover placeholders, the section model (beats, checks, card/formula `sec`, check placement, word limits on sections/beats/ledes) and a visual in every section (a table-led beat section needs no figure). It also warns about a **spoiled check**: an inline `num` check whose answers are printed in the text above it. Fix every one — move the numbers out, or swap in a fresh-number question — before you deliver. Then `python3 scripts/search_check.py <folder>` until every search test passes; when a search returns the wrong thing, fix the aliases or notes and add it as a test.
 4. Run `python3 scripts/phone_check.py <folder> --widths 320,375` until it reports 0 problems, and run `tests/run_all.py <folder>` until all tests pass. Then open `index.html` in a browser and inspect the real screens: the Cover and all five setup steps (names and counts correct), Home, Sections map, a Section page (inline checks, Keep drawer at 1440 px, desktop spine + `J`/`K`), Practise hub + Mock, Formulas, Search, Settings, dark mode, and 150% text scale. The red banner at the top lists any content problem the engine finds.
-5. **Check by risk, not at random.** Open the `ref` page for:
-   * **every** question in each `course-src/bank/*/review_queue.json`: OCR'd, repaired from handwriting, equation-flagged or linked to an exhibit;
-   * **every** question with a `doubt`, and everything in `course-src/review_log.json` (dropped questions, duplicates whose keys disagree);
-   * **a random sample from each chapter** (about 5), to catch what nobody flagged.
+5. **Independent verification loop.** Prove the app against the sources, with a reader who didn't write it. Follow `references/verification.md`:
 
-   The stem, options, key, exhibit, page and question number must all match. If a sampled question is wrong, check the rest of that file. Then confirm that no `[?]` is left in `course-src/` or `course.js`.
+   ```bash
+   python3 scripts/verify_loop.py plan   ../ECON101/course-src <folder>/course/course.js      # packets without the answers + figure images
+   python3 scripts/verify_loop.py record ../ECON101/course-src <folder>/course/course.js found-*.json
+   python3 scripts/verify_loop.py status ../ECON101/course-src <folder>/course/course.js      # must print PASS
+   ```
+
+   Give each packet to a **fresh agent** (or a new session) that hasn't seen `course.js` or `course-src/`. It answers from the sources and reads every chart from the rendered image, and the script compares. Every figure, table, formula, calculation, section and `review_queue.json` item is checked; other questions are sampled, and one mistake makes the whole file required. Fix in `course-src/`, rebuild, and go round again until it passes. After three rounds, ask the person.
+
+   Settle everything in `course-src/review_log.json` (dropped questions, duplicates whose keys disagree) and every `doubt` as well, and confirm that no `[?]` is left in `course-src/` or `course.js`.
 6. Stamp it: `python3 scripts/stamp.py <folder> --tz <the person's time zone>`. It sets `updated` (date and time) and `build` (a code that changes only when content changes) in `course.js`, adds `?v=` to the file links in `index.html`, and adds the `.htaccess` cache rules. Never hand-write `updated`, and never deliver an unstamped build: Settings shows the engine version, content date and build, which is how anyone can tell what a phone is running.
 7. Deliver the folder. For web hosting, upload the whole folder; `engine/sync.php` enables code-based sync on any PHP host, and on https the app installs to the home screen and works offline. Upload only the app files (index.html, sw.js, manifest, .htaccess, engine, course, icons), never build sources or `.py` files. To publish an update, upload the changed files over the old ones: open copies of the app notice within minutes (or on next open) and offer **Update**, so tell the person they don't need to ask anyone to reinstall. See **Publishing an update** below.
 
-Final report to the person: what's covered (chapters, counts by source and type, number of figures), what's missing or uncertain, conflicts between sources, answer keys you doubt, and anything they should check.
+Final report to the person: what's covered (chapters, counts by source and type, number of figures), the verification result (items checked, mistakes found and fixed, anything still unsure), what's missing or uncertain, conflicts between sources, answer keys you doubt, and anything they should check.
 
 ### Adding material mid-semester
 
@@ -265,12 +272,13 @@ New slides, class notes or a past paper arrive while students are already using 
    ```bash
    python3 scripts/build_course.py ../ECON101/course-src ../ECON101/app --tz <timezone>      # also stamps
    python3 scripts/check_course.py ../ECON101/app/course/course.js --strict --baseline /tmp/baseline-course.js
+   python3 scripts/verify_loop.py plan ../ECON101/course-src ../ECON101/app/course/course.js      # then record, until status prints PASS
    python3 scripts/search_check.py ../ECON101/app
    python3 scripts/phone_check.py ../ECON101/app --widths 320,375
    python3 tests/run_all.py ../ECON101/app
    ```
 
-   `--baseline` fails when an id vanished, an answer changed or a card id now holds another card. If you meant it, allow that one id (`--allow-answer-fix ch4-tb043`, `--allow-remove`, `--allow-card-change`) and say so in the report; never allow a whole list just to get a pass. Do the risk-based check (phase 5, step 5) on the new questions, make sure the build is stamped, then follow **Publishing an update**.
+   `--baseline` fails when an id vanished, an answer changed or a card id now holds another card. If you meant it, allow that one id (`--allow-answer-fix ch4-tb043`, `--allow-remove`, `--allow-card-change`) and say so in the report; never allow a whole list just to get a pass. Run the verification loop (phase 5, step 5): it packs only what is new or changed. Make sure the build is stamped, then follow **Publishing an update**.
 
 **Tell the person what students will notice.** Section marks are worked out from the current checks and cards, so a section that already has a mark can lose it: a new inline check can undo Checked and Solid, and a new card can undo Solid, until the student does the new item. No answers are lost. If that matters close to an exam, add the question to Practise without making it an inline check.
 
@@ -303,8 +311,9 @@ Changes to the engine, the scripts or this file are not course work, and follow 
 * **Scope is the person's call.** Never include an untaught chapter.
 * **Match the exam's answer format.** If the exam marks workings, graphs, tables or explanations, the app must practise them: `num` for the numeric checkpoints, `short` with `model` and `points` for the written parts, and method pages with worked examples. Drilling final numbers only trains half the paper (`references/procedural.md`).
 * **One rule for conflicts.** The authority order in `references/extraction.md` decides between lecturer, slides, textbook and bank. Never hide a disagreement.
+* **Nobody checks their own chapter.** Nothing is published until `verify_loop.py status` prints PASS, or the person has seen what is still open and agreed.
 * **Traceability beats volume.** A question without a `ref` is a question nobody can fix. A note without a source for a surprising claim is a liability.
 * **Stable ids.** Progress is keyed by question `id`, so never renumber after people start using the app. Convention: `<ch>-tb###` bank, `<ch>-sl##` slides, `<ch>-cn##` class notes, `<ch>-a##` AI-written, `k-<ch>-##` cards. Check new ids against existing ones before adding.
 * **Don't touch the engine or its look.** If the engine lacks something, raise it as an engine change (it affects every subject) instead of patching one course's copy. When discussing design, show screenshots of the real app, not invented mockups.
 * **Copyrighted material** (test banks, textbooks) stays in the person's private delivery and private repos. Never publish it publicly.
-* **Versions.** This skill is v3.2.0 and needs engine ≥ 4.3.0 (shown in Settings and at the top of `engine/app.js`). When you change the skill, bump `version` here and add a line to `CHANGELOG.md`: major for a breaking schema or workflow change, minor for new capability, patch for fixes. **Saved copies do not update themselves.** After every skill change, tell the person to re-pull the kit (or refresh their saved copy from the public repo) so they run the new version. The repo is the source of truth: when a saved copy runs, it reads the repo's `SKILL.md` and follows it if the repo's version is higher.
+* **Versions.** This skill is v3.3.0 and needs engine ≥ 4.3.0 (shown in Settings and at the top of `engine/app.js`). When you change the skill, bump `version` here and add a line to `CHANGELOG.md`: major for a breaking schema or workflow change, minor for new capability, patch for fixes. **Saved copies do not update themselves.** After every skill change, tell the person to re-pull the kit (or refresh their saved copy from the public repo) so they run the new version. The repo is the source of truth: when a saved copy runs, it reads the repo's `SKILL.md` and follows it if the repo's version is higher.
