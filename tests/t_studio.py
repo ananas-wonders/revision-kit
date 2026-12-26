@@ -94,7 +94,7 @@ def t_every_key_marks_right_and_stores_cleanly(a):
 
 
 def t_wrong_guess_and_unfinished_answers(a):
-    q = a.ev("()=>{const q=REVISION_LABS._k.QS.find(q=>q.type==='mcq'&&!q.ex);return [q.id,q.a,(q.a+1)%q.o.length]}")
+    q = a.ev("()=>{const off=REVISION._core.U().off,q=REVISION_LABS._k.QS.find(q=>!off.includes(q.ch)&&q.type==='mcq'&&!q.ex);return [q.id,q.a,(q.a+1)%q.o.length]}")
     a.go(f"#/one/{q[0]}")
     a.click("[data-a=check]")
     assert "Choose" in a.text("#toast") and not a.ev("i=>!!REVISION._core.P().q[i]", q[0]), "checking nothing must not count"
@@ -150,7 +150,7 @@ def t_build_a_set(a):
     a.click("[data-a=build]")
     a.click("[data-a=bt][data-g=type]")
     ty = a.ev("()=>document.querySelector('[data-a=bt][data-g=type][aria-pressed=true]').dataset.v")
-    n = a.ev("t=>REVISION_LABS._k.QS.filter(q=>q.type===t).length", ty)
+    n = a.ev("t=>{const off=REVISION._core.U().off;return REVISION_LABS._k.QS.filter(q=>!off.includes(q.ch)&&q.type===t).length}", ty)
     assert f"{n:,} question" in a.text("#dlg footer"), a.text("#dlg footer")
     for g in ("skill", "diff"):
         if a.n(f"[data-a=bt][data-g={g}]"):

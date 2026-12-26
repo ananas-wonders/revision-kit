@@ -83,14 +83,9 @@ def t_course_defaults_and_exam_update(b, base, root):
     """defaultOff chapters and exam.id/time/chapters apply to new + existing users while keeping user overrides."""
     cjs = root / "course" / "course.js"
     raw = cjs.read_text(encoding="utf-8")
-    chs = json.loads(re.search(r'"chapters"\s*:\s*(\[.*?\])\s*,\s*"', raw, re.S).group(1)) if '"chapters"' in raw else []
-    if len(chs) < 2:
-        # evaluate with node or read via browser
-        a0 = App(b, base)
-        chs = a0.ev("()=>REVISION._core.C.chapters.map(c=>c.id)")
-        a0.close()
-    else:
-        chs = [c["id"] for c in chs]
+    a0 = App(b, base)
+    chs = a0.ev("()=>REVISION._core.C.chapters.map(c=>c.id)")
+    a0.close()
     if len(chs) < 2:
         raise SkipTest("needs at least 2 chapters")
     off_ch, keep_ch = chs[0], chs[1:]

@@ -146,18 +146,19 @@ async def run(app: Path):
 
                 course = await pg.evaluate(
                     "() => ({id: REVISION.course.id, questions: REVISION.course.questions,"
-                    " cards: (REVISION.course.cards || []).map(c => c.id)})"
+                    " cards: (REVISION.course.cards || []).map(c => c.id), off: REVISION._core.U().off || []})"
                 )
                 qids = {q["id"] for q in course["questions"]}
+                active_qids = {q["id"] for q in course["questions"] if q.get("ch") not in set(course["off"])}
 
                 if course["id"] == fixture.get("course") and set(fixture["progress"]["q"]).issubset(qids):
                     import_file = fixture_path
-                    expected = fx_expected
+                    expected = _expected_from_qmap({k: v for k, v in fixture["progress"]["q"].items() if k in active_qids})
                 else:
                     mapped = _build_mapped_backup(course["id"], course["questions"], fixture)
                     import_file = Path(tmpdir) / "mapped-progress-3.3.json"
                     import_file.write_text(json.dumps(mapped, indent=1), encoding="utf-8")
-                    expected = _expected_from_qmap(mapped["progress"]["q"])
+                    expected = _expected_from_qmap({k: v for k, v in mapped["progress"]["q"].items() if k in active_qids})
 
                 await pg.click('.rail [data-act="settings"]')
                 await pg.wait_for_selector("#ovSet.on", timeout=2000)
