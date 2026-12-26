@@ -8,3 +8,6 @@ _screens/
 
 # Course source material (copyrighted, never commit)
 materials/
+
+# pictures and packets of a visual review: made again by every plan
+look-[0-9]*/

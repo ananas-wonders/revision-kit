@@ -4,6 +4,8 @@ The person who writes a chapter can't be the one who checks it: they see what th
 
 Run it after every build that changes content, before stamping and publishing. The other checks (`check_course.py`, `verify/*.py`, `figprev.py`) prove the app is consistent with itself. This one proves it matches the **sources**.
 
+A course that is right can still be hard to read. [`visual-review.md`](visual-review.md) is the second loop, for how it looks.
+
 ## Who verifies
 
 * **A fresh context.** A new sub-agent, a new chat, or another person. Never the author of that chapter, and never a session that has read `course.js` or `course-src/`: those hold the answers.

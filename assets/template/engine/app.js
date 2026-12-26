@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Revision engine v5.2.0 (see CHANGELOG.md)
+   Revision engine v5.3.0 (see CHANGELOG.md)
    Reads window.COURSE (course/course.js) and renders the whole app.
    Nothing in here is course-specific. See SCHEMA.md for the content format.
 
@@ -17,7 +17,7 @@
    ========================================================================== */
 (function(){
 'use strict';
-const ENGINE_VERSION='5.2.0';
+const ENGINE_VERSION='5.3.0';
 const C=window.COURSE;
 if(!C){document.body.innerHTML='<p style="padding:40px;font:16px system-ui">course/course.js did not load — check the file path.</p>';return;}
 

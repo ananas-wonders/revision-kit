@@ -1,14 +1,14 @@
 ---
 name: revision-app-builder
 description: Build an offline exam-revision web app for a subject from slides, test banks, past papers and class notes. Use for a revision app, study app or exam prep site.
-version: 3.6.0
+version: 3.7.0
 metadata:
-  engine: ">=5.2.0"
+  engine: ">=5.3.0"
   updated: "2026-12-26"
   changelog: CHANGELOG.md
 ---
 
-# Revision App Builder · v3.6.0
+# Revision App Builder · v3.7.0
 
 You build a revision app for one subject from whatever material the person has. The app is a fixed engine plus one content file. **Your job is the content**: notes with figures, cards and questions, each traceable to its source. The engine and its look (`assets/template/DESIGN.md`) are built, tested and approved; don't rewrite or restyle them.
 
@@ -54,6 +54,7 @@ references/
   chunking.md            ← large courses (5+ chapters or 200+ questions): digests, one author per chapter, one integrator
   procedural.md          ← numeric/procedural courses: methods, worked examples, written papers
   verification.md        ← the independent verification loop: who checks, what, and when it passes
+  visual-review.md       ← looking before handing over: who looks, the rules, must or polish, when it passes
   visuals.md             ← the figure standard, pictures that explain an idea, figkit, phone layouts, pattern library, quality check
   sharing.md             ← icons, favicon, page title and the WhatsApp/chat link preview (Open Graph, share image)
 scripts/
@@ -63,6 +64,7 @@ scripts/
   pictokit.py            ← whiteboard-style pictures that open a section: balance, versus, change, flow, sorter, spectrum, hub, crowd, piles, stack, story, response
   figprev.py             ← render phone figures at 375 px (or --wide at 900 px) and check label sizes and clipping
   make_icons.py          ← favicon, app icons and manifest from a letter and the accent; --share also draws the link-preview image
+  visual_review.py       ← pictures of every page, packets for a fresh reviewer, and the record of what has passed
   build_course.py        ← assemble course-src/ (course.yaml, notes, cards, questions, why, figures) into course.js; runs verify/
   update_courses.py      ← update one or more course apps from template engine, stamp, test, and build upload zips
   stamp.py               ← last step of every build: content date + build code, cache-proof file links, .htaccess
@@ -257,10 +259,19 @@ Work chapter by chapter in chunks of about 40, validate each part with `python3 
    Give each packet to a **fresh agent** (or a new session) that hasn't seen `course.js` or `course-src/`. It answers from the sources and reads every chart from the rendered image, and the script compares. Every figure, table, formula, calculation, section and `review_queue.json` item is checked; other questions are sampled, and one mistake makes the whole file required. Fix in `course-src/`, rebuild, and go round again until it passes. After three rounds, ask the person.
 
    Settle everything in `course-src/review_log.json` (dropped questions, duplicates whose keys disagree) and every `doubt` as well, and confirm that no `[?]` is left in `course-src/` or `course.js`.
-6. Stamp it: `python3 scripts/stamp.py <folder> --tz <the person's time zone>`. It sets `updated` (date and time) and `build` (a code that changes only when content changes) in `course.js`, adds `?v=` to the file links in `index.html`, and adds the `.htaccess` cache rules. Never hand-write `updated`, and never deliver an unstamped build: Settings shows the engine version, content date and build, which is how anyone can tell what a phone is running.
-7. Deliver the folder. For web hosting, upload the whole folder; `engine/sync.php` enables code-based sync on any PHP host, and on https the app installs to the home screen and works offline. Upload only the app files (index.html, sw.js, manifest, .htaccess, engine, course, icons), never build sources or `.py` files. To publish an update, upload the changed files over the old ones: open copies of the app notice within minutes (or on next open) and offer **Update**, so tell the person they don't need to ask anyone to reinstall. See **Publishing an update** below.
+6. **Visual review: look before you hand it over.** Tests can't see a wall of text, a frightening sentence or a page that looks unfinished. Follow `references/visual-review.md`:
 
-Final report to the person: what's covered (chapters, counts by source and type, number of figures), the verification result (items checked, mistakes found and fixed, anything still unsure), what's missing or uncertain, conflicts between sources, answer keys you doubt, and anything they should check.
+   ```bash
+   python3 scripts/visual_review.py plan   ../ECON101/course-src <folder>                    # pictures of every page, computer and phone
+   python3 scripts/visual_review.py record ../ECON101/course-src <folder> found-*.json
+   python3 scripts/visual_review.py status ../ECON101/course-src <folder>                    # must print PASS
+   ```
+
+   Give each packet to a **fresh agent** that didn't build the course. It judges as a student: is the next step obvious, is it calm, does it look finished, does the picture explain the idea? Fix every *must* in `course-src/`, rebuild and plan again: only changed pages come back. A new course can't be packaged until this passes. If a fault is in the engine, report it upstream. After three rounds, show the person what is still open.
+7. Stamp it: `python3 scripts/stamp.py <folder> --tz <the person's time zone>`. It sets `updated` (date and time) and `build` (a code that changes only when content changes) in `course.js`, adds `?v=` to the file links in `index.html`, and adds the `.htaccess` cache rules. Never hand-write `updated`, and never deliver an unstamped build: Settings shows the engine version, content date and build, which is how anyone can tell what a phone is running.
+8. Deliver the folder. For web hosting, upload the whole folder; `engine/sync.php` enables code-based sync on any PHP host, and on https the app installs to the home screen and works offline. Upload only the app files (index.html, sw.js, manifest, .htaccess, engine, course, icons), never build sources or `.py` files. To publish an update, upload the changed files over the old ones: open copies of the app notice within minutes (or on next open) and offer **Update**, so tell the person they don't need to ask anyone to reinstall. See **Publishing an update** below.
+
+Final report to the person: what's covered (chapters, counts by source and type, number of figures), the verification result (items checked, mistakes found and fixed, anything still unsure), the visual review (pages looked at, what was fixed, what is left as polish), what's missing or uncertain, conflicts between sources, answer keys you doubt, and anything they should check.
 
 ### Adding material mid-semester
 
@@ -321,4 +332,4 @@ Changes to the engine, the scripts or this file are not course work, and follow 
 * **Stable ids.** Progress is keyed by question `id`, so never renumber after people start using the app. Convention: `<ch>-tb###` bank, `<ch>-sl##` slides, `<ch>-cn##` class notes, `<ch>-a##` AI-written, `k-<ch>-##` cards. Check new ids against existing ones before adding.
 * **Don't touch the engine or its look.** If the engine lacks something, raise it as an engine change (it affects every subject) instead of patching one course's copy. When discussing design, show screenshots of the real app, not invented mockups.
 * **Copyrighted material** (test banks, textbooks) stays in the person's private delivery and private repos. Never publish it publicly.
-* **Versions.** This skill is v3.6.0 and needs engine ≥ 5.2.0 (shown in Settings and at the top of `engine/app.js`). When you change the skill, bump `version` here and add a line to `CHANGELOG.md`: major for a breaking schema or workflow change, minor for new capability, patch for fixes. **Saved copies do not update themselves.** After every skill change, tell the person to re-pull the kit (or refresh their saved copy from the public repo) so they run the new version. The repo is the source of truth: when a saved copy runs, it reads the repo's `SKILL.md` and follows it if the repo's version is higher.
+* **Versions.** This skill is v3.7.0 and needs engine ≥ 5.3.0 (shown in Settings and at the top of `engine/app.js`). When you change the skill, bump `version` here and add a line to `CHANGELOG.md`: major for a breaking schema or workflow change, minor for new capability, patch for fixes. **Saved copies do not update themselves.** After every skill change, tell the person to re-pull the kit (or refresh their saved copy from the public repo) so they run the new version. The repo is the source of truth: when a saved copy runs, it reads the repo's `SKILL.md` and follows it if the repo's version is higher.

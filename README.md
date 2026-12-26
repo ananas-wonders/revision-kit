@@ -9,12 +9,12 @@
 **Give your AI agent a folder of course files. Get back a calm, offline study app you can install on your phone.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-0F5C58?style=flat-square)](LICENSE)
-[![Skill v3.6.0](https://img.shields.io/badge/skill-v3.6.0-87600F?style=flat-square)](CHANGELOG.md)
-[![Engine v5.2.0](https://img.shields.io/badge/engine-v5.2.0-0F5C58?style=flat-square)](assets/template/CHANGELOG.md)
+[![Skill v3.7.0](https://img.shields.io/badge/skill-v3.7.0-87600F?style=flat-square)](CHANGELOG.md)
+[![Engine v5.3.0](https://img.shields.io/badge/engine-v5.3.0-0F5C58?style=flat-square)](assets/template/CHANGELOG.md)
 [![Offline PWA](https://img.shields.io/badge/offline-PWA-574F44?style=flat-square)](#what-you-get)
 [![Zero dependencies](https://img.shields.io/badge/app%20dependencies-zero-2E6B45?style=flat-square)](#manual-usage-requirements--repo-map)
 
-**Skill:** `revision-app-builder` v3.6.0 · **Engine:** v5.2.0
+**Skill:** `revision-app-builder` v3.7.0 · **Engine:** v5.3.0
 
 </div>
 
@@ -120,7 +120,7 @@ with every sub-part. The midterm is on 12 March and covers chapters 1–3.
 
 ## What you get
 
-Every course app runs on the same tested engine (v5.2.0). The agent writes only the content.
+Every course app runs on the same tested engine (v5.3.0). The agent writes only the content.
 
 **A welcome that sets things up for you**
 - A full-screen **first-visit tour**: a Cover, then five short steps for what to study, how it looks, your exam dates and daily goal, keeping a copy, and how to study. Skip it any time, or replay it from Settings.
@@ -146,6 +146,9 @@ Every course app runs on the same tested engine (v5.2.0). The agent writes only 
 
 **Course extras, when your material has them** (each gets its own place in the side menu)
 - **Formulas & Symbols** set in proper maths type, with an aligned glossary · **Methods** or **Frameworks** pages with worked examples · **Past papers** in exam order · **Essay prep** or **Written answers** with blueprints, prompts and timed drills.
+
+**Looked at, not only tested**
+- Before anything is handed over, a reviewer who didn't build it looks at every page on a computer and a phone, as a student would. New courses can't be packaged until every page has passed.
 
 **Built to just work**
 - Instant **offline search** across notes, cards, formulas and questions.
@@ -249,7 +252,7 @@ scripts/            ← preflight.py      list missing tools before you start
                        check_course.py   validate course.js (--strict; --baseline for a live course)
                        search_check.py   run the course's search tests
                        phone_check.py    walk every screen at 320 / 375 px
-                       figkit.py, pictokit.py, figprev.py, make_icons.py, parse_bank.py, crops.py,
+                       figkit.py, pictokit.py, visual_review.py, figprev.py, make_icons.py, parse_bank.py, crops.py,
                        fixvml.py, check_why.py, check_contrast.js
                        check_versions.py      skill/engine versions agree everywhere
                        check_schema_docs.py   schema docs match the engine

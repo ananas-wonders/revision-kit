@@ -2,6 +2,13 @@
 
 Versioning: MAJOR = breaking change to the course schema or workflow · MINOR = new capability · PATCH = fixes and wording.
 
+## 3.7.0 (2026-12-27)
+- Requires engine 5.3.0. **Run `update_courses.py` on apps you have already built:** it fixes fill-the-gaps questions, which showed an essay box that didn't belong there.
+- **Someone looks before you hand it over.** The new visual review (`scripts/visual_review.py`, guide in `references/visual-review.md`) takes pictures of every page on a computer and a phone. A reviewer who didn't build the app judges them as a student would. Careless reports are refused, faults are fixed and looked at again, and only changed pages come back.
+- **Fifteen rules, each from a real complaint:** nothing flashes, every choice shows its effect, the words never frighten, no walls of text, show the idea before explaining it, and more. When a student reports something new, it becomes a rule.
+- **New courses must pass before the upload zip is made.** Courses that were already live get a reminder.
+- `tests/t_walk.py` presses every setting and setup choice, slows files down to catch flashes, reads every exam situation and fills the app with content that is too long.
+
 ## 3.6.0 (2026-12-26)
 - Requires engine 5.2.0. **Run `update_courses.py` on apps you have already built.** Pictures need the new engine; content and progress stay as they are.
 - **Every section opens with a picture.** The new `scripts/pictokit.py` draws whiteboard-style illustrations from the course's own numbers: a balance, two cases side by side, before and after, a chain or loop, a deciding question, a scale between extremes, people out of a hundred, piles, stacks, a timeline, and how strongly one thing answers another. Each comes with a phone drawing and 141 icons to choose from.

@@ -324,7 +324,7 @@ An index, a page per framework (with previous/next) and a **cram sheet** of cue 
 essay: { minutes: 20,
   blueprint: [ { t: "Decode the verb", d: "…" } ],          // the answer method, as numbered steps
   verbs:     [ { verb: "Discuss", means: "…", how: "…" } ],
-  prompts:   [ { id: "e1", ch: "ch2", prompt: "…", plan: "…", points: ["…"], minutes: 20, ref: {…} },
+  prompts:   [ { id: "e1", ch: "ch2", prompt: "…", plan: "…", points: ["…"], ex: "exhibit id, when the question needs a table or chart", minutes: 20, ref: {…} },
                { id: "x1", kind: "cross", prompt: "…", plan: "…" } ],
   mistakes:  [ { t: "Listing without applying", d: "…" } ],
   routine:   [ { t: "Read all prompts first (3 min)" } ],
@@ -369,6 +369,6 @@ Four more files in this folder are **for the agent only**. They never become cou
 
 Add `strictCardIds: true` to `course.yaml` (or pass `--require-card-ids`) to fail the build when a card has no `id`. Do it on every new course.
 
-`build_course.py` merges `why/*.json` (`whyBy: "ai"`), strips bank metadata tags (`ANS:`/`PTS:`/`DIF:`/…), rejoins split PDF hyphenations, drops empty-option MCQs, tags duplicate MCQs (`dup`), keeps every card `id` you wrote and gives a card without one the next free `k-<ch>-<NN>` as a fallback (with FNV-1a `aliases`), filters and cleans `exhibits`, injects numbered figures, parses the section model (lede, beats, `<!--check:-->` placeholders, `minutes`, `kind`, `merged` → `secAlias`), stamps the app, and runs the `verify/` scripts and `check_course.py --strict`.
+`build_course.py` merges `why/*.json` (`whyBy: "ai"`), strips bank metadata tags (`ANS:`/`PTS:`/`DIF:`/…), rejoins split PDF hyphenations, drops empty-option MCQs, tags duplicate MCQs (`dup`), keeps every card `id` you wrote and gives a card without one the next free `k-<ch>-<NN>` as a fallback (with FNV-1a `aliases`), filters and cleans `exhibits`, injects numbered figures, parses the section model (lede, beats, `<!--check:-->` placeholders, `minutes`, `kind`, `merged` → `secAlias`), stamps the app, and runs the `verify/` scripts and `check_course.py --strict`, and says whether the visual review has passed (`verification/look.json`).
 
 `check_course.py` enforces the section model when the course has `sections`: every card and formula has a valid `sec`; every check exists and belongs to its section; sections with questions carry 1–5 checks; beat ids are `b-<sec>-<n>` and unique; a `qcheck` sits directly after a paragraph, list, table, figure or `details.try`. It warns about over-long sections (450 words) or beats (200), two figures in a row, a beat with both a table and a figure, source chatter in the body, a lede over 30 words, and sections with no illustration. A pictokit picture may share a beat with a table.

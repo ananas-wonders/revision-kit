@@ -69,13 +69,15 @@ def t_every_exam_situation_has_words(b, base, root):
     iso = lambda n: (datetime.date.today() + datetime.timedelta(days=n)).isoformat()
     seen_ids = [ex_id] if ex_id else []
     for who, prog in (("new", None), ("mid", old)):
-        for D, title, say in ((18, "18 days to", ""), (1, "tomorrow", "tonight"), (0, "Exam day", "No new questions"), (-9, "9 days ago", "Set the"), (None, "", "")):
+        for D, title, say in ((18, "18 days to", ""), (1, "tomorrow", "tonight"), (0, "It’s today", "Good luck"), (-9, "9 days ago", "Set the"), (None, "", "")):
             ev = [] if D is None else [{"id": "e1", "kind": "midterm", "label": "", "date": iso(D), "chapters": None}]
             a = seeded(b, base, root, prog, {"events": ev, "eventsOff": False, "seenExamIds": seen_ids})
             t = a.text("#main")
             assert title in t and say.lower() in t.lower(), (who, D, t[:400])
             assert not re.search(r"undefined|NaN|\[object|Infinity", t), (who, D, t[:400])
             assert a.ev("()=>document.documentElement.scrollWidth<=innerWidth"), (who, D)
+            if D in (0, 1):
+                assert not re.search(r"goal|of \d+ questions|not started|% seen", t, re.I), (who, D, "no targets and no gaps this late", t[:300])
             a.close()
 
 

@@ -1343,10 +1343,26 @@ def build_course(src_dir, app_or_out, kit_dir, tz=None, run_checks=True, run_sta
 
     # ---- stamp + strict check
     try:
-        return _finish_build(app_dir, out_path, kit_dir, tz, run_checks, run_stamp, keep)
+        rc = _finish_build(app_dir, out_path, kit_dir, tz, run_checks, run_stamp, keep)
+        if rc == 0 and app_dir:
+            _visual_review(src_dir, app_dir, new=not shipped)
+        return rc
     finally:
         if keep:
             os.unlink(keep)
+
+
+def _visual_review(src_dir, app_dir, new):
+    """Say whether someone has looked at this build. A course that has never been published must pass before its upload zip."""
+    if not (app_dir / 'index.html').is_file():
+        return
+    from visual_review import summary
+    led = src_dir / 'verification' / 'look.json'
+    if new and not led.is_file():
+        led.parent.mkdir(parents=True, exist_ok=True)
+        led.write_text(json.dumps({'required': True, 'round': 0, 'items': {}}, indent=1) + '\n', encoding='utf-8')
+    ok, required, line = summary(led.parent, app_dir)
+    print(line + ('' if ok else ' Required before this course is delivered.' if required else ' Recommended.'))
 
 
 def _finish_build(app_dir, out_path, kit_dir, tz, run_checks, run_stamp, baseline):

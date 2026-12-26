@@ -14,7 +14,7 @@ PICTURES = {
     '1-1': ('Every decision has these two halves. The table puts one down the side and the other across the top.', lambda: pic.versus(
         'Alternatives are chosen; states of nature are not',
         dict(icon='storefront', head='You choose this', body='Kiosk, coffee cart or nothing: the alternatives', tone='a'),
-        dict(icon='cloud-rain', head='Nobody chooses this', body='Strong or weak demand: the states of nature', tone='br'))),
+        dict(icon='users-three', head='Nobody chooses this', body='Strong or weak demand: the states of nature', tone='br'))),
     '1-2': ('Same table, three ways to read a row.', lambda: pic.flow('Optimist, realist and pessimist each look at a different part of the row', [
         ('smiley', 'Optimist', 'Looks at the best payoff', 'g'),
         ('smiley-meh', 'Realist', 'Looks at the average', ''),
@@ -22,7 +22,7 @@ PICTURES = {
     '2-1': ('The kiosk’s two outcomes, each weighed by how likely it is.', lambda: pic.balance(
         'The kiosk: a likely loss weighs less than a big possible gain',
         dict(icons=['coins', 'coins'], num='+£60k', head='Strong demand', body='0.4 × £150k', tone='g'),
-        dict(icons=['cloud-rain'], num='−£30k', head='Weak demand', body='0.6 × £50k lost', tone='r'),
+        dict(icons=['user-minus'], num='−£30k', head='Weak demand', body='0.6 × £50k lost', tone='r'),
         tilt=-.6, verdict='Expected monetary value: 60 − 30 = £30k')),
     '2-2': ('The gap between the two is the most any forecast could be worth: <b>£30k</b>.', lambda: pic.change(
         'A perfect forecast raises the average result from £30k to £60k',

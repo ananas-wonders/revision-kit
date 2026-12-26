@@ -654,3 +654,16 @@ Curves are 3 px, area fills 22 to 26%, labels 11.5 px in Archivo with tabular nu
 
 ### 13.5 Loading
 `app.js` writes the Classic shell hidden when the Studio layout is on its way, and reveals it only if `labs.js` never arrives.
+
+## 14. After the first visual review (engine 5.3)
+
+- **Numbers agree everywhere.** The finish day on Home, in setup and in Settings comes from the same sum: questions left divided by the daily goal. Nothing is planned after it.
+- **The last two days** have no goal, no chart, no map and no Quick 5. One action, one calm sentence, three traps.
+- **Red means wrong, and only that.** A row that moved, a trap and a warning are not red.
+- **After an answer, the right one is on the page**, whole and in place: the word in its gap, the rows in order, the amount with its unit where people write it.
+- **Judging comes after seeing.** A card is turned before it is rated, and marking points come after writing.
+- **One bar length** in the Sections list. The count beside it gives the size.
+- **Small groups share one grid**, with the chapter on each card, so a page is never a narrow strip.
+- **Menus** draw their own arrow with the same margin as the text. Dialogs dim the scrollbar strip too.
+- **A list that scrolls fades at its end.**
+- The rules reviewers use are in `references/visual-review.md`. The side menu on computers stays icons only, with names on hover and focus.

@@ -81,9 +81,9 @@ class _QuietStaticHandler(http.server.SimpleHTTPRequestHandler):
 def http_server(root: Path):
     import threading
 
-    port = free_port()
     handler = functools.partial(_QuietStaticHandler, directory=str(root))
-    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)      # the system picks a free port, so parallel tests never collide
+    port = httpd.server_address[1]
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
     try:

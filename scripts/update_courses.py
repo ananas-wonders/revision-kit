@@ -188,6 +188,16 @@ def write_upload_zip(course_dir, zip_path):
     return count
 
 
+def visual_state(course_dir):
+    """(passed, required, line) of the visual review kept beside the app, or (True, False, '') when there is no source folder"""
+    from visual_review import summary
+    for src in [course_dir.parent / 'course-src', course_dir.parent / '_source']:
+        if src.is_dir():
+            ok, required, line = summary(src / 'verification', course_dir)
+            return ok, required, line + ('' if ok or required else ' Recommended for this course.')
+    return True, False, ''
+
+
 def format_table(rows):
     headers = ('course', 'old engine', 'new engine', 'checks', 'upload zip')
     widths = [len(h) for h in headers]
@@ -267,14 +277,22 @@ def main():
             else:
                 failed_names.append(label)
 
+        look_ok, look_required, look_line = visual_state(course_dir)
+        if look_line:
+            print(look_line, flush=True)
+        if look_required and not look_ok:
+            failed_names.append('visual review')
         zip_label = '-'
-        if not args.no_zip:
+        if look_required and not look_ok:
+            zip_label = 'none until the visual review passes'
+        elif not args.no_zip:
             zdir = Path(args.zip_dir).resolve() if args.zip_dir else course_dir.parent
             zpath = zdir / f'{course_dir.name}-upload.zip'
             nfiles = write_upload_zip(course_dir, zpath)
             zip_label = f'{zpath.name} ({nfiles} files)'
 
-        total = len(checks)
+        total = len(checks) + (1 if look_required else 0)
+        passed += 1 if look_required and look_ok else 0
         if failed_names:
             any_fail = True
             chk_str = f'FAIL ({passed}/{total}: {", ".join(failed_names)})'

@@ -565,6 +565,9 @@ def main():
         if not x.get('f') or not x.get('name'):
             P.append(f'formula {x.get("id")}: needs name and f')
     for x in (C.get('essay') or {}).get('prompts', []):
+        for k in ([x['ex']] if isinstance(x.get('ex'), str) else x.get('ex') or []):
+            if k not in (C.get('exhibits') or {}):
+                P.append(f'essay prompt {x.get("id")}: exhibit {k!r} does not exist')
         if not x.get('prompt'):
             P.append(f'essay prompt {x.get("id")}: needs prompt')
 

@@ -148,14 +148,15 @@ def t_a_set_by_keyboard_and_after_a_reload(a):
 def t_build_a_set(a):
     a.go("#/practise")
     a.click("[data-a=build]")
-    a.click("[data-a=bt][data-g=type]")
+    assert a.n("[data-a=bt][data-g=type][data-v=''][aria-pressed=true]"), "every group starts on All"
+    a.click("[data-a=bt][data-g=type]:not([data-v=''])")
     ty = a.ev("()=>document.querySelector('[data-a=bt][data-g=type][aria-pressed=true]').dataset.v")
     n = a.ev("t=>{const off=REVISION._core.U().off;return REVISION_LABS._k.QS.filter(q=>!off.includes(q.ch)&&q.type===t).length}", ty)
-    assert f"{n:,} question" in a.text("#dlg footer"), a.text("#dlg footer")
+    assert f"{n:,} question" in a.text("#dlg footer") or f"of the {n:,} that match" in a.text("#dlg footer"), a.text("#dlg footer")
     for g in ("skill", "diff"):
         if a.n(f"[data-a=bt][data-g={g}]"):
-            a.click(f"[data-a=bt][data-g={g}]")
-    a.ev("()=>{const b=document.querySelector('[data-a=bt][data-g=skill][aria-pressed=true]');if(b)b.click();const d=document.querySelector('[data-a=bt][data-g=diff][aria-pressed=true]');if(d)d.click()}")
+            a.click(f"[data-a=bt][data-g={g}]:not([data-v=''])")
+            a.click(f"[data-a=bt][data-g={g}][data-v='']")
     a.click("[data-a=bn][data-v='10']")
     a.click("[data-a=bgo]")
     assert a.ev(f"t=>{U}.run.ids.length===Math.min(10,{n})&&{U}.run.ids.every(i=>REVISION_LABS._k.Q[i].type===t)", ty)
@@ -241,6 +242,46 @@ def t_rail_lists_this_courses_modules(a):
         assert a.n("#main h1") == 1 or v == "home", v
 
 
+def t_each_type_shows_only_its_own_controls(a):
+    want = {"mcq": ".opt", "tf": ".opt", "multi": ".opt", "num": ".part input", "cloze": ".gap input", "order": ".ord li", "match": ".pair select", "short": "textarea", "essay": "textarea"}
+    for t, i in a.ev("""()=>{const K=REVISION_LABS._k,t={};K.QS.forEach(q=>{t[q.type]=t[q.type]||q.id});return Object.entries(t)}"""):
+        a.go(f"#/one/{i}")
+        box = "[data-ctx=run] "
+        assert a.n(box + want[t]), f"{t}: no {want[t]}"
+        extra = [s for s in set(want.values()) if s != want[t] and a.n(box + s)]
+        assert not extra, f"{t} ({i}) also shows {extra}"
+
+
+def t_a_card_is_turned_before_it_is_judged(a):
+    if not a.n("#rail [data-v=cards]"):
+        return
+    a.go("#/cards")
+    shown = lambda: a.ev("()=>[...document.querySelectorAll('.deck .rate button')].filter(b=>b.offsetParent).map(b=>b.dataset.a)")
+    known = lambda: a.ev("()=>Object.keys(REVISION._core.P().cards).length")
+    assert shown() == ["turn"], shown()
+    a.pg.keyboard.press("2")
+    assert known() == 0 and shown() == ["rate", "rate"], "the key turns the card first"
+    a.click(".deck [data-a=rate][data-v='1']")
+    assert known() == 1 and shown() == ["turn"]
+
+
+def t_marked_answers_teach(a):
+    """after a wrong answer the right one is on the page, whole and in order"""
+    q = a.ev("""()=>{const K=REVISION_LABS._k,f=t=>K.QS.find(q=>q.type===t);return {order:f('order')&&[f('order').id,f('order').items.map(K.strip)],num:(q=>q&&[q.id,q.parts.length])(K.QS.find(q=>q.type==='num'&&q.parts.some(p=>/^[£$€]/.test(p.unit||''))))}}""")
+    if q["order"]:
+        a.go(f"#/one/{q['order'][0]}")
+        a.click("[data-ctx=run] [data-a=mv][data-v='1']:not([aria-disabled])")
+        a.click("[data-a=check]")
+        rows = a.ev("()=>[...document.querySelectorAll('.ord li>span:nth-child(2)')].map(e=>REVISION_LABS._k.strip(e.innerHTML))")
+        assert rows == q["order"][1], "the right order is shown"
+    if q["num"]:
+        a.go(f"#/one/{q['num'][0]}")
+        a.ev("()=>{document.querySelectorAll('[data-ctx=run] .part input').forEach(i=>{i.value='123456';i.dispatchEvent(new Event('input',{bubbles:true}))})}")
+        a.click("[data-a=check]")
+        t = " ".join(a.ev("()=>[...document.querySelectorAll('.part .m')].map(e=>e.textContent)"))
+        assert not __import__("re").search(r"\d\s*[£$€]", t), f"the currency sign goes first: {t}"
+
+
 def t_old_addresses_still_open(a):
     x = a.ev("()=>{const K=REVISION_LABS._k,C=REVISION._core.C,s=K.SECS[K.SECS.length-1];return {s:s.id,ch:s.ch,q:K.QS[0].id,p:!!C.papers,f:C.frameworks&&C.frameworks.items[1]&&C.frameworks.items[1].id,e:!!C.essay}}")
     cases = [(f"#s/{x['s']}", ".art"), (f"#notes/{x['ch']}/s-{x['s']}", ".art"), (f"#notes/{x['ch']}", ".led"), (f"#q/{x['q']}", "[data-ctx=run]"), ("#practice", ".hub"), ("#exam", ".hub"), ("#mock", ".hub"), ("#sections", ".led"), ("#home", ".home1"), ("#formulas", "#rfl"), ("#keys", "#rfl")]
@@ -282,6 +323,27 @@ def t_search(a):
     a.pg.keyboard.press("Enter")
     a.pg.wait_for_timeout(80)
     assert a.pg.url.endswith("#/read/" + a.ev("()=>REVISION_LABS._k.SECS[1].id")), a.pg.url
+
+
+def t_every_result_leads_to_what_it_names(a):
+    words = a.ev("""()=>{const C=REVISION._core.C,s=REVISION_LABS._k.strip;return [...new Set((C.cards||[]).filter((c,i)=>c.kind==='formula'||i%9===0).map(c=>s(c.front)).concat(((C.formulas||{}).items||[]).map(f=>s(f.name))))].filter(w=>w.length>2).slice(0,16)}""")
+    bad = []
+    for w in words:
+        a.go("#/home")
+        a.pg.keyboard.press("/")
+        a.pg.fill("#fq", w)
+        n = min(4, a.n(".hit"))
+        for i in range(n):
+            if i:
+                a.pg.keyboard.press("/")
+                a.pg.fill("#fq", w)
+            a.click(f"#h{i}")
+            a.pg.wait_for_timeout(60)
+            h = a.pg.url.split("#")[1].split("/")
+            if h[1] == "formulas" and len(h) > 3 and not a.n(f"#r-{h[3]}"):
+                bad.append(f"{w}: #{'/'.join(h)} has no such entry")
+            a.go("#/home")
+    assert not bad, bad[:4]
 
 
 def t_settings(a):

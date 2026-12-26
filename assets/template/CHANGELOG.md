@@ -1,5 +1,30 @@
 # Changelog: revision engine
 
+## 5.3.0 (2026-12-27)
+Every screen was looked at by people who didn't build it, and what they tripped over is fixed. Your progress, cards, mocks and sync codes are unchanged.
+
+**Fixed**
+- **Fill the gaps** no longer shows an essay box under the question. The right word now appears in the sentence.
+- Home's plan adds up: it names the day you will really finish, and leaves the days after that free.
+- "No daily goal" is respected when there is no exam date either.
+- Fractions have a line as wide as the longer half, and long names, words and formulas stay inside the screen.
+
+**Questions**
+- **Put in order** shows the right order, with where you had put each row.
+- Results say "2 of 3 right" when part of it was right. Money is written £50k, not 50 £k.
+- A check you have already answered says so.
+
+**The last evening and the exam day**
+- No goal, no chart and no list of gaps: only your mistakes, a warm-up, and three traps worth a last look.
+
+**Smaller things**
+- Flashcards ask you to turn the card before you judge it.
+- In a mock, the section name is hidden and Finish is always in reach.
+- Building your own set starts with the two choices that matter; the rest is folded away.
+- A written question can show the table or chart it needs.
+- Every search result opens the thing it names.
+- Clearer setup, settings, search, past papers and writing pages.
+
 ## 5.2.0 (2026-12-26)
 Clearer pages, calmer planning and proper equations. Your progress, cards, mocks and sync codes are unchanged.
 
