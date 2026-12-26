@@ -1,14 +1,14 @@
 ---
 name: revision-app-builder
 description: Build an offline exam-revision web app for a subject from slides, test banks, past papers and class notes. Use for a revision app, study app or exam prep site.
-version: 3.4.0
+version: 3.5.0
 metadata:
-  engine: ">=5.0.0"
+  engine: ">=5.1.0"
   updated: "2026-12-26"
   changelog: CHANGELOG.md
 ---
 
-# Revision App Builder · v3.4.0
+# Revision App Builder · v3.5.0
 
 You build a revision app for one subject from whatever material the person has. The app is a fixed engine plus one content file. **Your job is the content**: notes with figures, cards and questions, each traceable to its source. The engine and its look (`assets/template/DESIGN.md`) are built, tested and approved; don't rewrite or restyle them.
 
@@ -316,4 +316,4 @@ Changes to the engine, the scripts or this file are not course work, and follow 
 * **Stable ids.** Progress is keyed by question `id`, so never renumber after people start using the app. Convention: `<ch>-tb###` bank, `<ch>-sl##` slides, `<ch>-cn##` class notes, `<ch>-a##` AI-written, `k-<ch>-##` cards. Check new ids against existing ones before adding.
 * **Don't touch the engine or its look.** If the engine lacks something, raise it as an engine change (it affects every subject) instead of patching one course's copy. When discussing design, show screenshots of the real app, not invented mockups.
 * **Copyrighted material** (test banks, textbooks) stays in the person's private delivery and private repos. Never publish it publicly.
-* **Versions.** This skill is v3.4.0 and needs engine ≥ 5.0.0 (shown in Settings and at the top of `engine/app.js`). When you change the skill, bump `version` here and add a line to `CHANGELOG.md`: major for a breaking schema or workflow change, minor for new capability, patch for fixes. **Saved copies do not update themselves.** After every skill change, tell the person to re-pull the kit (or refresh their saved copy from the public repo) so they run the new version. The repo is the source of truth: when a saved copy runs, it reads the repo's `SKILL.md` and follows it if the repo's version is higher.
+* **Versions.** This skill is v3.5.0 and needs engine ≥ 5.1.0 (shown in Settings and at the top of `engine/app.js`). When you change the skill, bump `version` here and add a line to `CHANGELOG.md`: major for a breaking schema or workflow change, minor for new capability, patch for fixes. **Saved copies do not update themselves.** After every skill change, tell the person to re-pull the kit (or refresh their saved copy from the public repo) so they run the new version. The repo is the source of truth: when a saved copy runs, it reads the repo's `SKILL.md` and follows it if the repo's version is higher.

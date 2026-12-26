@@ -1,5 +1,11 @@
 # Changelog: revision engine
 
+## 5.1.0 (2026-12-26)
+Better mid-semester and final-exam handovers. Saved progress, cards, mocks and sync codes are unchanged.
+
+- **Default-off chapters (`chapters[].defaultOff: true`):** a course can start completed midterm chapters switched off by default for everyone (new visits including Setup step 1, and existing devices once), while keeping them readable and easy to switch back on at any time.
+- **Announced exam updates (`exam.id`, `exam.time`, `exam.chapters`):** publishing a new exam date (such as a Final with its time slot and covered chapters) now sets it as the default for existing students too, without bringing it back if they later edit or remove it. Exam time is shown beside the date on Home, in Setup, and in Settings → Exam dates.
+
 ## 5.0.0 (2026-12-27)
 A new layout for the whole app. Your progress, cards, mocks, exam dates, sync codes and old links all carry over, and nothing needs setting up again.
 

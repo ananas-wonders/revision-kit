@@ -4,7 +4,7 @@
    (DEMO101 · Applied Decision Science) that shows every feature at least once.
    Every company, number, person and paper in it is invented.
    ========================================================================== */
-window.COURSE = {"build": "c56b803c", "updated": "2026-12-24 17:11",
+window.COURSE = {"build": "c56b803c", "updated": "2026-12-26 19:07",
   id: "demo101",                 // short, unique, lowercase. Progress is stored under this — don't change it later.
   code: "DEMO101",
   title: "Applied Decision Science",

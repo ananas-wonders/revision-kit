@@ -28,7 +28,7 @@ If something in the content is wrong (unknown chapter, bad answer index, missing
 | `tour` | no | `false` turns off the first-visit experience: the full-screen Cover and five-step setup, and the guided tour in Classic. Students then land straight on Home and can still open it from Settings → Replay setup tour. |
 | `layout` | no | Set `"classic"` to keep a course on the old Classic layout. `?classic=1` opens it once. Omit on all new courses. |
 | `labs` | no | Legacy 3.x flag (ignored since 4.0; replaced by `layout: "classic"`). |
-| `exam` | no | `{ label: "Midterm", date: "2026-12-20" }`. `label` reads as `"12 days to the midterm"`. `exam.date` must be `YYYY-MM-DD`; `exam.label` names the exam. On a student's device it becomes their first **exam event** the first time the app opens (kind guessed from the label: quiz, midterm, final, or other). From then on events live on the device in `U.events = [{ id, kind: "quiz"\|"midterm"\|"final"\|"other", label, date: "YYYY-MM-DD", chapters: [chapterId]\|null }]` (Settings → Exam dates: add, edit, delete; `chapters: null` means all chapters) and `U.eventsOff` (the "No exam dates" switch, which hides every countdown, chip and date-based daily goal). The soonest event today or later is the *next event*: it drives the countdown, it sets the auto-paced daily goal, and its chapters become the mock's default chapters and the focus of Weak spots and Home's next step. When every event is past, nothing is shown. Leave `date: ""` (or omit `exam`) for no starting event. |
+| `exam` | no | `{ id: "final-2027-01-18", label: "Final", date: "2027-01-18", time: "6:30 PM – 8:00 PM", chapters: ["ch5", "ch13"] }`. `exam.date` must be `YYYY-MM-DD`; `exam.label` names the exam (`"12 days to the final"`); optional `exam.time` is a short plain-text time shown beside the date; optional `exam.chapters` limits the seeded event to those chapter ids (`null` = all active chapters). On a brand-new device this becomes the first **exam event** (`U.events`). When a course sets an explicit `exam.id` for an upcoming exam, devices that have not yet seen that `exam.id` (recorded in `U.seenExamIds`) receive it automatically too — so adding a final exam mid-semester reaches existing students without overwriting edits or bringing back an event they deleted. From then on events live on the device in `U.events = [{ id, kind: "quiz"\|"midterm"\|"final"\|"other", label, date: "YYYY-MM-DD", time?, chapters: [chapterId]\|null }]` and `U.eventsOff`. The soonest event today or later is the *next event*: it drives the countdown, the auto-paced daily goal, the mock's default chapters, and Home's next step. Leave `date: ""` (or omit `exam`) for no starting event. |
 | `mock` | no | Defaults for the mock-exam form: `{ n: 30, time: "auto", written: false, perQuestion: 1.2 }`. `n` can be a number or `"all"`. `time` is `"auto"`, `"custom"` or `"none"`. `mock.perQuestion` is the suggested minutes per question. |
 | `sync` | no | `{ endpoint: "engine/sync.php" }` turns on code sync when hosted. `sync.endpoint: false` hides it. |
 | `chapterWord` | no | `"Ch"` by default. Use `"Lecture"`, `"Unit"`, `"Week"`… |
@@ -75,7 +75,7 @@ These live in the browser under `rev:<id>:ui` (`U`), separately for each course.
 | `U.accent` | `"#0F5E56"` Pine, `"#2B4C7E"` Oxford, `"#9A4A32"` Terracotta, `"#6B3E5E"` Fig, `"#3F623B"` Moss, `"#3F5568"` Slate | The app colour the student chose. Not set means the course's `theme.accent`. |
 | `U.dailyGoal` | `{ mode: "auto" \| "light" \| "sprint" \| "custom", n: 20 }` | Questions a day. `auto` spreads the unsolved questions over the days to the next exam event, `light` is 10, `sprint` is 35, `custom` uses `n` (5–100). Not set means `auto`. |
 | `U.events`, `U.eventsOff` | see `exam` above | The student's exam dates, and the "No exam dates" switch. |
-| `U.off`, `U.offT`, `U.offS` | arrays of ids | Chapters, question types and sources switched **off**. |
+| `U.off`, `U.offT`, `U.offS`, `U.defOffSig`, `U.seenExamIds` | arrays / string | Chapters, question types and sources switched **off**, plus internal signatures tracking which `chapters[].defaultOff` set and `exam.id` announcements have already been applied on this device so student overrides stay respected. |
 
 **Settings stay on the device.** Sync codes carry progress only. A backup file (Settings → Sync & backup) carries progress *and* settings, so it is the way to move them to another device. The sync code itself is never written into a backup.
 
@@ -88,7 +88,7 @@ chapters: [
 ```
 `id` is what questions, cards and notes point to. `n` is the label you see ("1", "4", "W3"…). The order of this list is the order everywhere.
 
-Optional per chapter: `src` (where the chapter comes from, shown under the notes title) and `pages` (e.g. `"pp. 2–20"` or `"43 slides"`, shown in Settings and the notes header).
+Optional per chapter: `src` (where the chapter comes from, shown under the notes title), `pages` (e.g. `"pp. 2–20"` or `"43 slides"`, shown in Settings and the notes header), and `defaultOff: true` (starts this chapter switched **off** by default for all users—both in Setup step 1 and on existing devices when newly marked `defaultOff`—while keeping it readable and allowing any student to turn it back on). Always keep at least one chapter without `defaultOff`.
 
 ## sections (optional, but worth it)
 

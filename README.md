@@ -9,12 +9,12 @@
 **Give your AI agent a folder of course files. Get back a calm, offline study app you can install on your phone.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-0F5C58?style=flat-square)](LICENSE)
-[![Skill v3.4.0](https://img.shields.io/badge/skill-v3.4.0-87600F?style=flat-square)](CHANGELOG.md)
-[![Engine v5.0.0](https://img.shields.io/badge/engine-v5.0.0-0F5C58?style=flat-square)](assets/template/CHANGELOG.md)
+[![Skill v3.5.0](https://img.shields.io/badge/skill-v3.5.0-87600F?style=flat-square)](CHANGELOG.md)
+[![Engine v5.1.0](https://img.shields.io/badge/engine-v5.1.0-0F5C58?style=flat-square)](assets/template/CHANGELOG.md)
 [![Offline PWA](https://img.shields.io/badge/offline-PWA-574F44?style=flat-square)](#what-you-get)
 [![Zero dependencies](https://img.shields.io/badge/app%20dependencies-zero-2E6B45?style=flat-square)](#manual-usage-requirements--repo-map)
 
-**Skill:** `revision-app-builder` v3.4.0 · **Engine:** v5.0.0
+**Skill:** `revision-app-builder` v3.5.0 · **Engine:** v5.1.0
 
 </div>
 
@@ -120,7 +120,7 @@ with every sub-part. The midterm is on 12 March and covers chapters 1–3.
 
 ## What you get
 
-Every course app runs on the same tested engine (v5.0.0). The agent writes only the content.
+Every course app runs on the same tested engine (v5.1.0). The agent writes only the content.
 
 **A welcome that sets things up for you**
 - A full-screen **first-visit tour**: a Cover, then five short steps for what to study, how it looks, your exam dates and daily goal, keeping a copy, and how to study. Skip it any time, or replay it from Settings.

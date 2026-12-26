@@ -379,6 +379,20 @@ def main():
     if C.get('id') and not re.fullmatch(r'[a-z0-9_-]{1,40}', C['id']):
         P.append('course: id must be lowercase letters/digits/-/_ (max 40)')
     chs = {c.get('id') for c in C.get('chapters', [])}
+    for c in C.get('chapters', []):
+        if 'defaultOff' in c and not isinstance(c.get('defaultOff'), bool):
+            P.append(f'chapter {c.get("id")}: defaultOff must be a boolean')
+    if C.get('chapters') and all(c.get('defaultOff') is True for c in C.get('chapters', [])):
+        P.append('chapters: at least one chapter must stay enabled (not all defaultOff: true)')
+    ex_cfg = C.get('exam')
+    if isinstance(ex_cfg, dict):
+        if 'id' in ex_cfg and (not isinstance(ex_cfg['id'], str) or not ex_cfg['id'].strip()):
+            P.append('exam.id: must be a non-empty string')
+        if 'time' in ex_cfg and not isinstance(ex_cfg['time'], str):
+            P.append('exam.time: must be a string')
+        if 'chapters' in ex_cfg and ex_cfg['chapters'] is not None:
+            if not isinstance(ex_cfg['chapters'], list) or not all(isinstance(x, str) and x in chs for x in ex_cfg['chapters']):
+                P.append('exam.chapters: must be a list of valid chapter ids')
     secs = {s.get('id'): s for s in C.get('sections', [])}
     exh = C.get('exhibits', {}) or {}
     srcs = {s['id'] for s in (C.get('sources') or [])} or {'bank', 'slides', 'notes', 'past', 'ai'}

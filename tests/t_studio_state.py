@@ -64,17 +64,66 @@ def t_progress_from_33(b, base, root):
 def t_every_exam_situation_has_words(b, base, root):
     a = App(b, base)
     old = old_progress(a)
+    ex_id = a.ev("()=>REVISION._core.C.exam&&REVISION._core.C.exam.id||''")
     a.close()
     iso = lambda n: (datetime.date.today() + datetime.timedelta(days=n)).isoformat()
+    seen_ids = [ex_id] if ex_id else []
     for who, prog in (("new", None), ("mid", old)):
         for D, title, say in ((18, "18 days to", ""), (1, "tomorrow", "tonight"), (0, "Exam day", "No new questions"), (-9, "9 days ago", "Set the"), (None, "", "")):
             ev = [] if D is None else [{"id": "e1", "kind": "midterm", "label": "", "date": iso(D), "chapters": None}]
-            a = seeded(b, base, root, prog, {"events": ev, "eventsOff": False})
+            a = seeded(b, base, root, prog, {"events": ev, "eventsOff": False, "seenExamIds": seen_ids})
             t = a.text("#main")
             assert title in t and say.lower() in t.lower(), (who, D, t[:400])
             assert not re.search(r"undefined|NaN|\[object|Infinity", t), (who, D, t[:400])
             assert a.ev("()=>document.documentElement.scrollWidth<=innerWidth"), (who, D)
             a.close()
+
+
+def t_course_defaults_and_exam_update(b, base, root):
+    """defaultOff chapters and exam.id/time/chapters apply to new + existing users while keeping user overrides."""
+    cjs = root / "course" / "course.js"
+    raw = cjs.read_text(encoding="utf-8")
+    chs = json.loads(re.search(r'"chapters"\s*:\s*(\[.*?\])\s*,\s*"', raw, re.S).group(1)) if '"chapters"' in raw else []
+    if len(chs) < 2:
+        # evaluate with node or read via browser
+        a0 = App(b, base)
+        chs = a0.ev("()=>REVISION._core.C.chapters.map(c=>c.id)")
+        a0.close()
+    else:
+        chs = [c["id"] for c in chs]
+    if len(chs) < 2:
+        raise SkipTest("needs at least 2 chapters")
+    off_ch, keep_ch = chs[0], chs[1:]
+    future = (datetime.date.today() + datetime.timedelta(days=20)).isoformat()
+    past = (datetime.date.today() - datetime.timedelta(days=15)).isoformat()
+    patch = (
+        f"\n;window.COURSE.chapters.forEach(c=>{{if(c.id==={json.dumps(off_ch)})c.defaultOff=true;else delete c.defaultOff;}});"
+        f"\nwindow.COURSE.exam={{id:'final-test-1',label:'Final',date:{json.dumps(future)},time:'6:30 PM – 8:00 PM',chapters:{json.dumps(keep_ch)}}};\n"
+    )
+    cjs.write_text(raw + patch, encoding="utf-8")
+
+    # 1. Brand-new user sees defaultOff chapter unchecked in Setup step 1 and new exam with time
+    a = App(b, base, setup=False)
+    a.ev("()=>document.querySelector('#cover [data-act=next]').click()")
+    a.pg.wait_for_timeout(150)
+    st = a.ev("(offCh)=>({off:REVISION._core.U().off, pressed:document.querySelector('#setup [data-act=ch][data-v=\"'+offCh+'\"]')?.getAttribute('aria-pressed'), evs:REVISION._core.Events.list()})", off_ch)
+    assert off_ch in st["off"] and st["pressed"] == "false", f"defaultOff not unchecked in setup: {st}"
+    assert any(e["id"] == "final-test-1" and e.get("time") == "6:30 PM – 8:00 PM" and e.get("chapters") == keep_ch for e in st["evs"]), st
+    a.close()
+
+    # 2. Existing user (past midterm, no off chapters) gets defaultOff + new exam.id automatically; overrides persist
+    a = seeded(b, base, root, {"v": 1, "q": {}, "cards": {}, "seen": {}, "mocks": [], "resetAt": 0},
+               {"off": [], "events": [{"id": "e1", "kind": "midterm", "label": "", "date": past, "chapters": None}], "eventsOff": False})
+    home_txt = a.text("#main")
+    assert "6:30 PM – 8:00 PM" in home_txt and "20 days to" in home_txt, home_txt[:400]
+    assert off_ch in a.ev(f"()=>{U}.off"), "existing user did not get defaultOff chapter disabled"
+    # Re-enable the chapter & delete the exam -> reload must preserve both user choices
+    a.ev("(offCh)=>{const u=REVISION._core.U();u.off=u.off.filter(x=>x!==offCh);REVISION._core.Events.remove('final-test-1');REVISION._core.save();}", off_ch)
+    a.pg.wait_for_timeout(250)
+    a.open()
+    assert off_ch not in a.ev(f"()=>{U}.off"), "user re-enable was overwritten on reload"
+    assert not any(e["id"] == "final-test-1" for e in a.ev("()=>REVISION._core.Events.list()")), "deleted course exam re-appeared"
+    a.close()
 
 
 def t_backup_erase_and_restore(b, base, root):

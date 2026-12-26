@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Revision engine v5.0.0 (see CHANGELOG.md)
+   Revision engine v5.1.0 (see CHANGELOG.md)
    Reads window.COURSE (course/course.js) and renders the whole app.
    Nothing in here is course-specific. See SCHEMA.md for the content format.
 
@@ -17,7 +17,7 @@
    ========================================================================== */
 (function(){
 'use strict';
-const ENGINE_VERSION='5.0.0';
+const ENGINE_VERSION='5.1.0';
 const C=window.COURSE;
 if(!C){document.body.innerHTML='<p style="padding:40px;font:16px system-ui">course/course.js did not load — check the file path.</p>';return;}
 
@@ -551,6 +551,14 @@ if(!Array.isArray(U.offT))U.offT=[]; if(!Array.isArray(U.offS))U.offS=[];
 U.skew=Number.isFinite(+U.skew)?+U.skew:0;
 if(U.mock&&U.mock.pauseAt)delete U.mock.pauseAt;   /* a paused mock clock is only held while the tab is away */
 U.off=U.off.filter(id=>CHI[id]);
+const DEF_OFF=CH.filter(c=>c&&c.defaultOff===true).map(c=>c.id), DEF_OFF_SIG=DEF_OFF.join(',');
+if(DEF_OFF_SIG&&U.defOffSig!==DEF_OFF_SIG){
+  const prev=new Set(String(U.defOffSig||'').split(',').filter(Boolean));
+  const add=DEF_OFF.filter(id=>!prev.has(id)&&U.off.indexOf(id)<0);
+  if(add.length&&CH.filter(c=>U.off.indexOf(c.id)<0&&add.indexOf(c.id)<0).length>=1)U.off=U.off.concat(add);
+  U.defOffSig=DEF_OFF_SIG;
+  try{localStorage.setItem(KU,JSON.stringify(U));}catch(e){}
+}else if(!DEF_OFF_SIG&&U.defOffSig){delete U.defOffSig;}
 U.pr=Object.assign(freshU().pr,U.pr||{}); U.keys=Object.assign(freshU().keys,U.keys||{});
 if(U.pr.ch!=='all'&&!CHI[U.pr.ch])U.pr.ch='all';
 if(U.pr.sec!=='all'){U.pr.sec=secCanon(U.pr.sec);if(!SEC[U.pr.sec])U.pr.sec='all';}
@@ -587,7 +595,7 @@ window.addEventListener('pagehide',()=>{flush();Sync.beacon();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){pauseTimers();flush();Sync.beacon();}else{resumeTimers();if(checkSession())save(true);Sync.pull();}});
 
 /* another tab saved: take its answers and its settings, so neither tab writes back an old copy */
-const SHARED_U=['off','offT','offS','events','eventsOff','accent','dailyGoal','sync','shufO','vib','back','setup'];
+const SHARED_U=['off','offT','offS','defOffSig','seenExamIds','events','eventsOff','accent','dailyGoal','sync','shufO','vib','back','setup'];
 window.addEventListener('storage',e=>{
   if(e.key===KP){if(absorbP())softRefresh();return;}
   if(e.key===KT||e.key===KF){applyTheme();return;}
@@ -675,17 +683,37 @@ function evClean(e){
   if(!e||typeof e!=='object'||!EV_ISO.test(String(e.date||'')))return null;
   const kind=EV_KINDS[e.kind]?e.kind:'other';
   const ch=Array.isArray(e.chapters)?e.chapters.filter(id=>CHI[id]):null;
-  return{id:String(e.id||('e'+Math.random().toString(36).slice(2,8))),kind,label:String(e.label||'').trim().slice(0,40),date:e.date,chapters:ch&&ch.length?ch:null};
+  const time=String(e.time||'').trim().slice(0,30);
+  return Object.assign({id:String(e.id||('e'+Math.random().toString(36).slice(2,8))),kind,label:String(e.label||'').trim().slice(0,40),date:e.date,chapters:ch&&ch.length?ch:null},time?{time}:{});
+}
+const COURSE_EXAM_ID=C.exam&&typeof C.exam.id==='string'&&C.exam.id.trim()?C.exam.id.trim().slice(0,40):'';
+function courseExamEv(){
+  if(!C.exam||!EV_ISO.test(C.exam.date||''))return null;
+  const l=String(C.exam.label||'').trim(), k=evKindOf(l);
+  const ch=Array.isArray(C.exam.chapters)?C.exam.chapters.filter(id=>CHI[id]):null;
+  return evClean({id:COURSE_EXAM_ID||'e1',kind:k,label:k==='other'&&!/^exam$/i.test(l)?l:(l&&l.toLowerCase()!==EV_KINDS[k].toLowerCase()?l:''),date:C.exam.date,time:C.exam.time||'',chapters:ch&&ch.length?ch:null});
 }
 (function(){
-  if(Array.isArray(U.events)){U.events=U.events.map(evClean).filter(Boolean);}
-  else{
-    const s=EV_ISO.test(U.exam||'')?U.exam:(C.exam&&EV_ISO.test(C.exam.date||'')?C.exam.date:'');
-    const l=String((C.exam&&C.exam.label)||'').trim(), k=evKindOf(l);
-    U.events=s?[evClean({id:'e1',kind:k,label:k==='other'&&!/^exam$/i.test(l)?l:'',date:s,chapters:null})]:[];
-    try{localStorage.setItem(KU,JSON.stringify(U));}catch(e){}
+  let dirtyEv=false;
+  const ce=courseExamEv();
+  if(!Array.isArray(U.seenExamIds))U.seenExamIds=[];
+  if(Array.isArray(U.events)){
+    U.events=U.events.map(evClean).filter(Boolean);
+    if(COURSE_EXAM_ID&&ce&&U.seenExamIds.indexOf(COURSE_EXAM_ID)<0&&Math.round((new Date(ce.date+'T00:00:00')-dayStart())/DAY)>=0){
+      const match=U.events.find(x=>x.id===ce.id||(x.date===ce.date&&x.kind===ce.kind));
+      if(match){if(ce.time&&!match.time)match.time=ce.time;if(ce.chapters&&!match.chapters)match.chapters=ce.chapters;}
+      else U.events.push(ce);
+      U.seenExamIds.push(COURSE_EXAM_ID); dirtyEv=true;
+    }
+  }else{
+    const legacy=EV_ISO.test(U.exam||'')?evClean({id:'e1',kind:evKindOf(C.exam&&C.exam.label),label:'',date:U.exam,chapters:null}):null;
+    const init=legacy||ce;
+    U.events=init?[init]:[];
+    if(COURSE_EXAM_ID&&ce&&!legacy)U.seenExamIds.push(COURSE_EXAM_ID);
+    dirtyEv=true;
   }
   U.eventsOff=!!U.eventsOff;
+  if(dirtyEv)try{localStorage.setItem(KU,JSON.stringify(U));}catch(e){}
 })();
 const evSorted=()=>(U.events||[]).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 const evName=e=>(e.label&&e.label.trim())||EV_KINDS[e.kind]||'Exam';
@@ -2813,9 +2841,10 @@ const Backup=(function(){
     const some=(a,list)=>{const v=Array.isArray(a)?a.filter(x=>list.indexOf(x)>=0):[];return v.length<list.length?v:[];};
     if(all||!(U.off.length||U.offT.length||U.offS.length)){
       U.off=some(s.off,CH.map(c=>c.id)); U.offT=some(s.offT,TYPES_PRESENT); U.offS=some(s.offS,SOURCES_PRESENT.map(x=>x.id));
+      if(DEF_OFF_SIG)U.defOffSig=DEF_OFF_SIG;
     }
     const ev=(Array.isArray(s.events)?s.events:[]).map(evClean).filter(Boolean), key=e=>e.date+e.kind+e.label;
-    if(all){U.events=ev;U.eventsOff=!!s.eventsOff;}
+    if(all){U.events=ev;U.eventsOff=!!s.eventsOff;if(COURSE_EXAM_ID&&U.seenExamIds.indexOf(COURSE_EXAM_ID)<0)U.seenExamIds.push(COURSE_EXAM_ID);}
     else ev.forEach(e=>{if(!U.events.some(x=>key(x)===key(e))){if(U.events.some(x=>x.id===e.id))e.id='e'+Math.random().toString(36).slice(2,8);U.events.push(e);}});
     if(all||!ownAccent())U.accent=PALETTE.some(x=>x[1]===s.accent)?s.accent:null;
     const g=s.dailyGoal;

@@ -7,7 +7,7 @@
    The cache name carries the engine version and this course's folder, so courses that share a site
    never touch each other's copy. A new engine becomes active only once every app file is stored:
    if a download fails, the old engine and its cache stay exactly as they were. */
-const VERSION = '5.0.0';
+const VERSION = '5.1.0';
 const SCOPE = new URL('./', self.registration.scope);
 const SCOPE_ID = (() => { let h = 2166136261; for (const c of SCOPE.pathname) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); })();
 const CACHE = 'rev-v' + VERSION + '-' + SCOPE_ID;

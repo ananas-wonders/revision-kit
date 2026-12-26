@@ -2,6 +2,10 @@
 
 Versioning: MAJOR = breaking change to the course schema or workflow · MINOR = new capability · PATCH = fixes and wording.
 
+## 3.5.0 (2026-12-26)
+- Requires engine 5.1.0.
+- **Mid-semester / final-exam transitions:** courses can now mark earlier chapters `defaultOff: true` (starting disabled for both new and existing students, including in Setup step 1, while staying re-enableable) and publish an announced `exam` with `id`, optional `time`, and `chapters` that automatically reaches existing devices once without overwriting manual student edits.
+
 ## 3.4.0 (2026-12-27)
 - Requires engine 5.0.0. **Run `update_courses.py` on apps you have already built** to give them the new layout; content and progress stay as they are.
 - The screen model describes the new layout: a side menu that lists each course's own modules, the section map, one-tap sets and the Settings window.
