@@ -19,7 +19,7 @@
 </div>
 
 > [!WARNING]
-> **Actively in development — study at your own risk.** Revision Kit is built between lectures and patched the night before finals. Screens move, the engine changes, and the odd bug may still be sitting its own exam. It has carried us through real courses, but bring a backup of your progress and a sense of humour. If something breaks, [open an issue](https://github.com/ananas-wonders/revision-kit/issues) — we'll fix it after class.
+> **Study at your own risk.** We build Revision Kit between classes and patch it before exams. A new feature can break an old one. Export a backup from Settings, and [open an issue](https://github.com/ananas-wonders/revision-kit/issues) if something breaks.
 
 ---
 
