@@ -1,5 +1,29 @@
 # Changelog: revision engine
 
+## 5.0.0 (2026-12-27)
+A new layout for the whole app. Your progress, cards, mocks, exam dates, sync codes and old links all carry over, and nothing needs setting up again.
+
+**Finding your way**
+- A slim side menu lists what your course has: Flashcards, Papers, Written answers, Methods and Reference each get their own place, and a course without one doesn't show it. On phones the four main pages sit at the bottom and the rest open from Practise.
+- **Home** shows what to do next, your last seven days against the goal with the plan ahead, and a map of every section, so you can see where you stand at a glance.
+- Home knows the situation: exam tomorrow, exam today, exam passed, no date, not enough time, everything covered.
+
+**Studying**
+- **Sections** is one clear list by chapter, with how much of each you've answered.
+- **Reading** has the contents on one side and this page's parts and cards on the other. `J` and `K` move between sections, `[` hides the contents.
+- **Practise** starts a set in one tap: mistakes and guesses, sections that need work, due for review, or not seen yet. **Build your own set** mixes chapter, type and source.
+- A question's table or figure sits beside it on a computer. A strip shows how the whole set is going, and a reload brings you back to the same question.
+- **Mocks** keep a list of every question, let you flag, and end with a breakdown by section.
+
+**Settings and care**
+- Settings is a window with its own side menu. Exam dates can cover some chapters only, and Erase can be undone.
+- Enlarging a figure shows one drawing, the right one for your screen.
+- Search opens the exact part of the notes, and a section number jumps straight there.
+- Everything works from the keyboard, at 150% text, in dark mode and with reduced motion.
+- The app is lighter: the layout files are less than half their old size.
+
+**Removed:** the switch to the Classic layout in Settings. `?classic=1` still opens it.
+
 ## 4.3.0 (2026-12-24)
 A proper welcome, your choice of colour, and a round of fixes that protect your answers. Saved progress is unchanged, and if you already use the app you go straight to Home as before.
 

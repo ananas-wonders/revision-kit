@@ -9,12 +9,12 @@
 **Give your AI agent a folder of course files. Get back a calm, offline study app you can install on your phone.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-0F5C58?style=flat-square)](LICENSE)
-[![Skill v3.3.0](https://img.shields.io/badge/skill-v3.3.0-87600F?style=flat-square)](CHANGELOG.md)
-[![Engine v4.3.0](https://img.shields.io/badge/engine-v4.3.0-0F5C58?style=flat-square)](assets/template/CHANGELOG.md)
+[![Skill v3.4.0](https://img.shields.io/badge/skill-v3.4.0-87600F?style=flat-square)](CHANGELOG.md)
+[![Engine v5.0.0](https://img.shields.io/badge/engine-v5.0.0-0F5C58?style=flat-square)](assets/template/CHANGELOG.md)
 [![Offline PWA](https://img.shields.io/badge/offline-PWA-574F44?style=flat-square)](#what-you-get)
 [![Zero dependencies](https://img.shields.io/badge/app%20dependencies-zero-2E6B45?style=flat-square)](#manual-usage-requirements--repo-map)
 
-**Skill:** `revision-app-builder` v3.3.0 · **Engine:** v4.3.0
+**Skill:** `revision-app-builder` v3.4.0 · **Engine:** v5.0.0
 
 </div>
 
@@ -93,18 +93,18 @@ with every sub-part. The midterm is on 12 March and covers chapters 1–3.
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/desktop-reading-light.png" alt="Desktop reading view in light mode with the Sections spine, numbered beats, an inline figure and check, and the Keep drawer">
-      <br><sub><b>Read.</b> Sections spine on the left, short numbered beats with a figure and a quick check inline, and the Keep drawer of cards and formulas on the right.</sub>
+      <img src="docs/screenshots/desktop-reading-light.png" alt="Desktop reading view: contents on the left, the section with a figure in the middle, this page's parts and a flashcard on the right">
+      <br><sub><b>Read.</b> Contents on the left, short beats with a figure and quick checks in the middle, and this page's cards on the right.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/desktop-home-dark.png" alt="Dark mode Home screen with next-step suggestion, Quick 5, section tickbar and exam countdown">
-      <br><sub><b>Home, in dark mode.</b> One next-step card based on your progress, Quick 5, a section tickbar and your exam countdown.</sub>
+      <img src="docs/screenshots/desktop-home-dark.png" alt="Dark mode Home: what to do next, the last week and the days ahead, and a map of every section">
+      <br><sub><b>Home, in dark mode.</b> What to do next, your week against the goal with the days ahead, and a map of every section.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top" align="center">
-      <img src="docs/screenshots/mobile-practice.png" alt="Phone view of an adaptive practice question card" width="300">
-      <br><sub><b>Practice on your phone.</b> An adaptive queue that brings back what you got wrong or guessed.</sub>
+      <img src="docs/screenshots/mobile-practice.png" alt="Phone view of an answered practice question with its explanation and source" width="300">
+      <br><sub><b>Practise on your phone.</b> Every answer comes with the reason and the source, and what you miss or guess comes back.</sub>
     </td>
     <td width="50%" valign="top" align="center">
       <img src="docs/screenshots/mobile-formulas.png" alt="Phone view of the Formulas page with an aligned symbols glossary" width="300">
@@ -117,7 +117,7 @@ with every sub-part. The midterm is on 12 March and covers chapters 1–3.
 
 ## What you get
 
-Every course app runs on the same tested engine (v4.3.0). The agent writes only the content.
+Every course app runs on the same tested engine (v5.0.0). The agent writes only the content.
 
 **A welcome that sets things up for you**
 - A full-screen **first-visit tour**: a Cover, then five short steps for what to study, how it looks, your exam dates and daily goal, keeping a copy, and how to study. Skip it any time, or replay it from Settings.
@@ -126,9 +126,9 @@ Every course app runs on the same tested engine (v4.3.0). The agent writes only 
 - **Course credits** for the lecturer and the classmates whose notes it uses. The agent asks you before it shows any name.
 
 **Reading that sticks**
-- A **Sections** map and a persistent desktop spine (`J` / `K` to move between sections), with Seen · Checked · Solid marks per section.
-- Each section is split into short **numbered beats**, each with one figure or table, and **inline checks** right after the beat that teaches them. Get one wrong and *Go to beat* takes you back.
-- **Keep**: flip-and-rate flashcards, formulas and exam traps for the section, inline on phones and in a side drawer on wide screens.
+- A **map of every section** on Home and a clear list by chapter, each showing how much you have answered and what needs work. `J` / `K` move between sections.
+- Each section is split into short **numbered beats**, each with one figure or table, and **inline checks** right after the beat that teaches them. Get one wrong and a link takes you back to the part that explains it.
+- **Keep**: flip-and-rate flashcards, formulas and exam traps for the section, inline on phones and beside the text on wide screens.
 
 **Nine question types**
 - Multiple choice, true/false, multi-select, ordering, matching, fill-in-the-blank (cloze).
@@ -136,11 +136,11 @@ Every course app runs on the same tested engine (v4.3.0). The agent writes only 
 - **Short answer and essay** questions with a model answer and a point checklist you mark yourself.
 
 **Practice that adapts**
-- One **Practise** hub: **Practice questions** (Continue, Weak spots, Mistakes), timed **mock exams**, and **Quick 5** from Home, which fits one screen on a computer.
+- One tap starts a set: **mistakes and guesses, sections that need work, due for review, or not seen yet**. Or **build your own** by chapter, type, source, skill and level, sit a timed **mock**, or do a **Quick 5** from Home.
 - Spaced revisit: shaky and guessed questions come back first, then the ones that are due, and a daily goal paces you to your exam date.
 - Your own **exam dates** (quiz, midterm, final) drive the countdown, the mock's chapters and what Home suggests next.
 
-**Course extras, when your material has them**
+**Course extras, when your material has them** (each gets its own place in the side menu)
 - **Formulas & Symbols** with an aligned glossary · **Methods** or **Frameworks** pages with worked examples · **Past papers** in exam order · **Essay prep** or **Written answers** with blueprints, prompts and timed drills.
 
 **Built to just work**

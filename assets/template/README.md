@@ -1,4 +1,4 @@
-# Revision app template · engine v4.3.0
+# Revision app template · engine v5.0.0
 
 A clean starting point for a revision app for any subject. One engine, one content file per subject.
 
@@ -7,9 +7,9 @@ app/                    ← your copy of assets/template/
 ├─ .htaccess           ← no-cache headers for app files (upload this dotfile too!)
 ├─ index.html          ← app shell + course title/OG preview tags + ?v= cache-busters
 ├─ engine/
-│  ├─ app.js           ← core engine, progress/sync, icons, and the Classic layout (switchable in Settings)
-│  ├─ app.css          ← core tokens and Classic styles
-│  ├─ labs.js          ← the 4.x layout: Cover, setup, Home, Sections, Practise (default unless Classic is chosen)
+│  ├─ app.js           ← the core: progress, marking, sync, updates, search, icons (and the old Classic layout)
+│  ├─ app.css          ← Classic styles; the figure previews use them too
+│  ├─ labs.js          ← everything students see (DESIGN.md §12)
 │  ├─ labs.css         ← styles for the 4.x layout (tokens defined in DESIGN.md)
 │  └─ sync.php         ← optional progress sync for the hosted version
 ├─ icons/              ← favicon + home-screen icons + share.png (scripts/make_icons.py)
@@ -66,12 +66,13 @@ To add chapters later (e.g. after the midterm), append to `chapters`, `sections`
 | Screen | What it's for |
 |---|---|
 | **Cover and setup** | First visit only. A full-screen Cover, then five short steps: scope, appearance, exam dates and pace, backup or sync, and how to study. It can be skipped, and replayed from Settings. |
-| **Home** | One next step, Quick 5, the exam countdown with today's count, and a strip of sections. Fits one screen on a desktop. |
-| **Sections** | Every chapter and section with bank coverage and Seen / Checked / Solid marks. |
-| **A section** | Read · Check · Keep: short numbered beats with a figure or table, quick checks right after the part they test, then flashcards, formulas and traps. On desktop a sections spine stays on the left, and a Keep drawer opens on the right on wide screens. |
-| **Practise** | One hub: **Practice questions** (Continue, Weak spots, Mistakes), the timed **Mock**, **Formulas**, and past papers, methods or frameworks, written answers and *Which method?* where the course has them. |
+| **Side menu** | Home, Sections and Practise, then the modules this course has: Flashcards, Papers, Written answers, Methods, Reference. On phones, a bar at the bottom. |
+| **Home** | What to do next, Quick 5, the last week and the days ahead against the daily goal, and a map of every section. |
+| **Sections** | Every chapter and section, with its status and how much of it has been answered. |
+| **A section** | Short numbered beats with a figure or table, quick checks right after the part they test, then the section's flashcards. On wide screens the contents sit on the left and the cards on the right. |
+| **Practise** | One-tap sets (mistakes and guesses, sections that need work, due for review, not seen yet), Build your own set, a timed mock, and a tile for each module. |
 | **Search** | `Ctrl K`, `/` or the search button. Whole words, plurals, abbreviations and small typos across notes, cards, formulas and questions. |
-| **Settings** | App colour (the course's own or six calm ones), theme, text size (90–150%), study plan and Replay setup tour; then sync and backup, study tools, install, about and credits, Classic layout and reset. |
+| **Settings** | A window with its own side menu: exam and pace, what's included, appearance, practice, sync and backup, about. |
 | **Source line** | Every question shows where it came from: source, file, page and item number. |
 | **Credits** | The lecturer and note-takers, when the course lists them in `credits`. |
 | **Figures** | Numbered figures with captions, a zoom viewer, and separate wide and phone drawings. |

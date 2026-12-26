@@ -34,8 +34,8 @@ window.COURSE = {
     ].join('\n')
   },
   cards: [
-    { id: "c-ns-1", ch: "ch1", kind: "def", k: "Law of demand", v: "Quantity demanded falls as price rises, holding other factors constant." },
-    { id: "c-ns-2", ch: "ch2", kind: "rule", k: "Inelastic demand", v: "|PED| < 1: a price rise increases total revenue." }
+    { id: "c-ns-1", ch: "ch1", kind: "def", front: "Law of demand", back: "Quantity demanded falls as price rises, holding other factors constant." },
+    { id: "c-ns-2", ch: "ch2", kind: "rule", front: "Inelastic demand", back: "|PED| < 1: a price rise increases total revenue." }
   ],
   questions: [
     {

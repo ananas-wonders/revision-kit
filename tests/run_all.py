@@ -23,11 +23,9 @@ TESTS = [
     "t_sync.py",
     "t_join2.py",
     "t_syncphp.py",
-    "t_labs_subviews.py",
-    "t_labs_steps.py",
-    "t_labs_scale.py",
-    "t_labs_formulas.py",
-    "t_labs_a11y.py",
+    "t_studio.py",
+    "t_studio_state.py",
+    "t_studio_layout.py",
 ]
 
 

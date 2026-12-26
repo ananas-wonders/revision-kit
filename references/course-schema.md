@@ -25,8 +25,8 @@ If something in the content is wrong (unknown chapter, bad answer index, missing
 | `theme.accentInk` | no | Text colour on accent-filled buttons in the light theme. Leave it out unless the default cream (`#FFFDF8`) is hard to read on your accent. Ignored while a student uses one of the six calm colours. |
 | `sources` | no | The source categories questions can come from (see below). |
 | `defaultOrigin` | no | Source id for questions with no `origin`. |
-| `tour` | no | `false` turns off the first-visit experience: the full-screen Cover and five-step setup in the 4.x layout, and the guided tour in Classic. Students then land straight on Home and can still open it from Settings → Replay setup tour. |
-| `layout` | no | Set `"classic"` to keep a course on the Classic layout by default instead of the 4.x layout (students can still switch in Settings or pass `?labs=1`). Omit on all new courses. |
+| `tour` | no | `false` turns off the first-visit experience: the full-screen Cover and five-step setup, and the guided tour in Classic. Students then land straight on Home and can still open it from Settings → Replay setup tour. |
+| `layout` | no | Set `"classic"` to keep a course on the old Classic layout. `?classic=1` opens it once. Omit on all new courses. |
 | `labs` | no | Legacy 3.x flag (ignored since 4.0; replaced by `layout: "classic"`). |
 | `exam` | no | `{ label: "Midterm", date: "2026-12-20" }`. `label` reads as `"12 days to the midterm"`. `exam.date` must be `YYYY-MM-DD`; `exam.label` names the exam. On a student's device it becomes their first **exam event** the first time the app opens (kind guessed from the label: quiz, midterm, final, or other). From then on events live on the device in `U.events = [{ id, kind: "quiz"\|"midterm"\|"final"\|"other", label, date: "YYYY-MM-DD", chapters: [chapterId]\|null }]` (Settings → Exam dates: add, edit, delete; `chapters: null` means all chapters) and `U.eventsOff` (the "No exam dates" switch, which hides every countdown, chip and date-based daily goal). The soonest event today or later is the *next event*: it drives the countdown, it sets the auto-paced daily goal, and its chapters become the mock's default chapters and the focus of Weak spots and Home's next step. When every event is past, nothing is shown. Leave `date: ""` (or omit `exam`) for no starting event. |
 | `mock` | no | Defaults for the mock-exam form: `{ n: 30, time: "auto", written: false, perQuestion: 1.2 }`. `n` can be a number or `"all"`. `time` is `"auto"`, `"custom"` or `"none"`. `mock.perQuestion` is the suggested minutes per question. |
@@ -289,7 +289,7 @@ Search matches whole words with plural/verb endings ("shortages" finds "shortage
 
 ## Optional sections
 
-Each appears as a card in the **Practise** hub (and as its own tab in Classic) only when it is defined. Formulas also has its own entry in the desktop spine. Include one only when the material supports it (see SKILL.md, phase 2). All four can take a `label` to rename the section (`papers.label`, `formulas.label`, `frameworks.label`, `essay.label`) and an `intro` line.
+Each gets its own item in the side menu and a tile in the **Practise** hub, only when it is defined: `papers.items`, `essay.prompts`, `frameworks.items`, and Reference for `formulas.items` with `formulas.groups` and `formulas.symbols`. Include one only when the material supports it (see SKILL.md, phase 2). All four can take a `label` to rename the section (`papers.label`, `formulas.label`, `frameworks.label`, `essay.label`) and an `intro` line.
 
 ### papers: past papers and quizzes
 ```js
@@ -336,7 +336,7 @@ Tabs for each part that exists. Prompts are grouped by chapter, then cross-chapt
 
 * Each question remembers its last answer, result and a level: **New → Shaky → Solid**.
   Correct without "Not sure?" → Solid (or up a level). Wrong, partly right, or a lucky guess → Shaky.
-* **Practise queue** puts Shaky → Likely → Due → Weakest New under **Continue**, **Weak spots**, and **Mistakes** doors (Classic's **Revisit** tab folds into Weak spots & Mistakes; `#revisit` routes there). One right answer clears a question for the round; it only leaves the pile once it's been right in two separate rounds.
+* **Practise** offers a mixed set (some mistakes, some due, then new ones from where the student is reading) and four sets of its own: Mistakes and guesses, Sections that need work, Due for review, Not seen yet. Old links such as `#revisit`, `#practice`, `#keys` and `#s/2-4` still open the right page.
 * Editing a question's text keeps its progress. Changing its **id** starts it fresh. Deleting a question just drops it.
 * **Section marks are derived, never stored.** **Seen** = `P.seen[<sec>]` (set by "Done reading" or by answering every check in the section); **Checked** = every check in `sections[].checks` answered; **Solid** = every check Solid and every card tagged to the section rated "Knew it". `P.seen` syncs between devices and is cleared when it is older than `resetAt`.
 * Progress lives in the browser (`localStorage`, key `rev:<id>:progress`). Per-device preferences live in `rev:<id>:ui` (`U`), including `U.classic` (`true`/`false`/`null` — set by Settings → **Classic layout**; legacy `U.labs === true` migrates to `U.classic = false` cleanly). Sync carries progress only; a backup file carries progress and settings.

@@ -298,63 +298,50 @@ async def run(app, W, shots, scale=None, classic=False, setup=False):
                     await pg.keyboard.press('Escape')
                     await pg.wait_for_timeout(150)
         else:
-            # Engine 4.0 new layout walk: Cover, Home, Sections, Section page, Practise, Exam + subviews, Search & Settings
-            await probe('cover')
-
+            # Engine 5 layout: every page, every section and method, the longest question of each type, search and Settings
             async def go_hash(h, label):
                 await pg.evaluate("(h)=>{ location.hash = h; scrollTo(0,0); }", h)
-                await pg.wait_for_timeout(260)
+                await pg.wait_for_timeout(90)
                 await probe(label)
 
-            await go_hash('#home', 'home')
-            if await pg.locator('[data-act="labs-quick5"]').count():
-                await pg.click('[data-act="labs-quick5"]')
-                await pg.wait_for_timeout(160)
-                await probe('home > quick5')
-
-            await go_hash('#sections', 'sections')
-            first_sec = await pg.evaluate("(() => { const r = document.querySelector('.labs-map-row[data-sec]'); return r ? r.dataset.sec : ''; })()")
-            if first_sec:
-                await go_hash('#s/' + first_sec, 'section')
-                if await pg.locator('#zone-read [data-act="labs-pick"]').count():
-                    await pg.locator('#zone-read [data-act="labs-pick"]').first.click()
-                    await pg.wait_for_timeout(140)
-                    await probe('section > check')
-                if await pg.locator('#zone-keep [data-act="labs-krev"]').count():
-                    await pg.locator('#zone-keep [data-act="labs-krev"]').first.click()
+            info = await pg.evaluate("""()=>{const K=REVISION_LABS._k,C=REVISION._core.C,t={};K.QS.forEach(q=>{const n=JSON.stringify([q.stem,q.o,q.parts,q.pairs,q.items]).length;if(!t[q.type]||n>t[q.type][1])t[q.type]=[q.id,n]});
+                const img=K.QS.find(q=>q.ex&&C.exhibits&&C.exhibits[[].concat(q.ex)[0]]);return{rail:[...document.querySelectorAll('#rail nav button')].map(b=>b.dataset.v),secs:K.SECS.map(s=>s.id),qs:Object.values(t).map(x=>x[0]).concat(img?[img.id]:[]),methods:((C.frameworks||{}).items||[]).map(m=>m.id)}}""")
+            for v in info['rail']:
+                await go_hash('#/' + v, v)
+            for t in ('symbols', 'ideas', 'traps'):
+                await go_hash('#/formulas/' + t, 'reference > ' + t)
+            for s in info['secs']:
+                await go_hash('#/read/' + s, 'section ' + s)
+            for m in info['methods']:
+                await go_hash('#/methods/' + m, 'method ' + m)
+            for q in info['qs']:
+                await go_hash('#/one/' + q, 'question ' + q)
+                await pg.evaluate("""()=>{const o=document.querySelector('[data-ctx=run] .opt');if(o)o.click();const i=document.querySelector('[data-ctx=run] input,[data-ctx=run] textarea');if(i){i.value='1';i.dispatchEvent(new Event('input',{bubbles:true}))}const s=document.querySelector('[data-ctx=run] select');if(s){s.selectedIndex=1;s.dispatchEvent(new Event('input',{bubbles:true}))}const c=document.querySelector('[data-a=check]');if(c)c.click()}""")
+                await pg.wait_for_timeout(60)
+                await probe('question ' + q + ' > checked')
+            if 'practise' in info['rail']:
+                await go_hash('#/practise', 'practise')
+                for a in ('build', 'mock'):
+                    await pg.evaluate("a=>{const b=document.querySelector('[data-a='+a+']');if(b&&!b.disabled)b.click()}", a)
                     await pg.wait_for_timeout(120)
-                    await probe('section > keep reveal')
-
-            await go_hash('#practice', 'practice')
-            doors = await pg.evaluate("[...document.querySelectorAll('.doors [data-door]')].map(d => d.dataset.door)")
-            for d in doors:
-                await pg.click(f'.doors [data-door="{d}"]')
-                await pg.wait_for_timeout(150)
-                await probe('practice > door:' + d)
-            if await pg.locator('[data-act="labs-filter-sheet"]').count():
-                await pg.click('[data-act="labs-filter-sheet"]')
-                await pg.wait_for_timeout(220)
-                await probe('practice > filter sheet')
+                    await probe('practise > ' + a)
+                    if a == 'build':
+                        await pg.keyboard.press('Escape')
+                await go_hash('#/home', 'home > open mock')
+            for a in ('search', 'settings'):
+                await pg.evaluate("a=>[...document.querySelectorAll('[data-a='+a+']')].find(b=>b.offsetParent).click()", a)
+                await pg.wait_for_timeout(120)
+                if a == 'search':
+                    await pg.keyboard.type('the')
+                    await pg.wait_for_timeout(120)
+                await probe('overlay ' + a)
+                if a == 'settings':
+                    for g in await pg.evaluate("()=>[...document.querySelectorAll('#set [data-a=setgo]')].map(b=>b.dataset.v)"):
+                        await pg.evaluate("g=>{const x=document.querySelector('#set [data-a=setback]');if(x)x.click();document.querySelector('#set [data-a=setgo][data-v='+g+']').click()}", g)
+                        await pg.wait_for_timeout(60)
+                        await probe('settings > ' + g)
                 await pg.keyboard.press('Escape')
-                await pg.wait_for_timeout(150)
-
-            for h, lbl in [('#mock', 'exam'), ('#formulas', 'cram'), ('#papers', 'papers'), ('#frameworks', 'frameworks'), ('#essay', 'essay')]:
-                await go_hash(h, lbl)
-
-            for a in ['search', 'settings']:
-                if await pg.evaluate("a=>{const b=[...document.querySelectorAll('[data-act=\"'+a+'\"]')].find(x=>x.offsetParent);if(b){b.click();return 1}return 0}", a):
-                    await pg.wait_for_timeout(280)
-                    if a == 'search':
-                        await pg.keyboard.type('the')
-                        await pg.wait_for_timeout(280)
-                        await probe('overlay search')
-                    else:
-                        await probe('overlay settings')
-                        if await pg.evaluate("()=>{const b=[...document.querySelectorAll('[data-act=\"labs-set-go\"]')].find(x=>x.offsetParent);if(b){b.click();return 1}return 0}"):
-                            await pg.wait_for_timeout(240)
-                            await probe('overlay settings > detail')
-                    await pg.keyboard.press('Escape')
-                    await pg.wait_for_timeout(150)
+                await pg.wait_for_timeout(230)
 
         if setup:
             # Full-screen Fusion/setup flow pass: fresh state, walk every cover/setup step.

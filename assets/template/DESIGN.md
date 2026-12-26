@@ -2,6 +2,8 @@
 
 **Status: approved design snapshot (2026-11-15)** — all six §9 items accepted: spine 304 px, 18 px / ~68 ch desktop reading, bottom bar through 1023 px, 2.75 rem targets, no option stripe, paper grain as demoed, toast 3.2 s.
 
+**Engine 5.0 signed off (2026-12-27):** the Studio layout in §12. It replaces the layout, Home, Sections, Practise, reading, Formulas and Settings described in §4 to §9 and in §10.5 and §10.6. Tokens (§1), type, icons (§1.10), the Cover and setup (§10.1 to §10.4) and the tilt (§10.7) still stand.
+
 **Engine 4.3 additions signed off (2026-12-24):** the calm accent palette (§1.2.1), the Phosphor Duotone icons (§1.10), and the Cover, setup, single-screen Home, Settings sheet and flashcard tilt (§10). Where an older section describes an earlier Cover, tour, Home or icon set, §10 and §1.10 win.
 
 Status: **approved** — written 2026-11-15. Nothing here is invented: every value is taken from `engine/app.css`, `engine/app.js`, the approved layout prototype styles and behaviour, the agreed design decisions and the engine CHANGELOG 3.2.0–3.5.0. Where Classic (the current app) and the approved new layout differ, both are stated and the difference is flagged.
@@ -592,3 +594,28 @@ No new colours, fonts, gradients or theme tokens; every value below is an existi
 - **Practise.** The queue strip is hidden when the queue is empty; the Continue door's sub-line reads "Pick up in order".
 - **Phones.** Filter and Formulas chip rows fade their right edge; the Formulas header puts the back button above the title; touch targets for the filter-sheet tools, Settings Back, "Show all" and the flag are 2.75rem. The update bar puts its buttons under the message at ≤430 px.
 - **Home foot.** With no section marks but answers recorded it reads "No sections marked yet · N questions answered."
+
+## 12. Studio layout (engine 5.0)
+
+One calm frame for every course. The course decides which modules exist; the layout never leaves a gap where one is missing.
+
+### 12.1 Frame
+- **Rail (from 720 px):** 72 px, `--bg`, one hairline. Course letter, then **Home, Sections, Practise**, a short rule, then the course's own modules in this order: **Flashcards, Papers, Written answers, Methods, Reference**. A module the course doesn't have is not shown. Search, theme and Settings sit at the foot. Icons only, 48 px targets, name and shortcut in a tooltip. Under 700 px of height the targets shrink to 40 px; if they still don't fit, the middle scrolls.
+- **Current item:** an ink pill that glides. The leading edge lands in 200 ms, the trailing edge in 500 ms.
+- **Phones:** a top bar (title, Search, Settings) and four tabs: Home, Sections, Practise, Reference. Other modules open from Practise. Both bars hide during a set or a mock, and Check / Next sit in a bar at the thumb.
+- **Content:** at most 72rem, one left edge per page. Joined surfaces share a border and split with hairlines; cards never sit inside cards.
+
+### 12.2 Pages
+- **Home:** what to do next on the course colour, the last seven days against the goal with the plan ahead, and a map of every section (width = questions, fill = answered). The outlined block is where the student is: 2 px clear of its fill, 8 px between blocks.
+- **Sections:** a ledger by chapter. A bar's length is the size of the section, its fill is what has been answered.
+- **Reading:** contents on the left (`[` hides it), one column of text, this page's parts and one card at a time on the right from 1240 px.
+- **Practise:** the next set, four counts that each start a set, a mock, then a tile for each study module.
+- **A set:** one question at a time. Its table or figure sits beside it on wide screens. The strip shows every question and its result.
+- **Settings:** a centred window, 860 × 640 at most, with its own side menu showing live values (§5.13). Phones drill in from a list.
+
+### 12.3 Rules
+- One filled button per view. Selected states never change weight or size.
+- Each fact appears once per page. No metadata chained with dots, no eyebrow labels, no decorative icons.
+- Section and group headings carry a small duotone icon with a warm back layer; page titles don't.
+- **Motion:** `cubic-bezier(.22,1,.36,1)`. Rows arrive 20 ms apart, eight at most. Search grows from its button. Ordered rows slide past each other (220 ms). A wrong answer shakes once, dying away: 16, 12, 8, 5, 2 px over 500 ms. All of it is off under reduced motion.
+- Every state has words: no exam date, exam passed, tomorrow, today, too little time, nothing due, all done, no results, offline.

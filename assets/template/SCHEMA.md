@@ -14,7 +14,7 @@ python3 scripts/check_schema_docs.py --write-index
 _Generated from `engine/app.js` and `engine/labs.js` by `scripts/check_schema_docs.py --write-index`._
 
 - **Course (`C.*`, 38 fields):** `attribution`, `build`, `cardKinds`, `cards`, `cardsLabel`, `cardsShort`, `chapterWord`, `chapters`, `code`, `credits`, `defaultOrigin`, `essay`, `essayMinutes`, `exam`, `exhibits`, `figures`, `formulas`, `frameworks`, `howto`, `id`, `layout`, `mock`, `notes`, `papers`, `questions`, `searchAliases`, `secAlias`, `sections`, `shortTitle`, `showIssues`, `sources`, `subtitle`, `sync`, `term`, `theme`, `title`, `tour`, `updated`
-- **Nested course fields:** `credits.lecturer`, `credits.contributors`, `credits.note`, `essay.label`, `exam.date`, `exam.label`, `formulas.label`, `frameworks.label`, `mock.perQuestion`, `papers.label`, `sync.endpoint`, `theme.accent`, `theme.accentInk`
+- **Nested course fields:** `credits.lecturer`, `credits.contributors`, `credits.note`, `essay.label`, `essay.prompts`, `exam.date`, `exam.label`, `formulas.groups`, `formulas.label`, `formulas.symbols`, `frameworks.label`, `mock.n`, `mock.perQuestion`, `papers.label`, `sync.endpoint`, `theme.accent`, `theme.accentInk`
 - **Nested question fields:** `ref.file`, `ref.page`, `ref.item`, `ref.note`
 - **Questions (`q.*`, 29 fields):** `a`, `beat`, `ch`, `diff`, `dup`, `ex`, `fixed`, `id`, `items`, `minutes`, `model`, `noPairWith`, `o`, `origin`, `ox`, `pairs`, `parts`, `plan`, `points`, `ref`, `sec`, `skill`, `src`, `stem`, `steps`, `type`, `why`, `whyBy`, `work`
 - **Section model (`sections[].*`, `q.beat`):** `beats`, `lede`, `checks`, `minutes`, `kind`, `merged`, `secAlias`, `beat`

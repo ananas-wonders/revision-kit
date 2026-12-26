@@ -1,14 +1,14 @@
 ---
 name: revision-app-builder
 description: Build an offline exam-revision web app for a subject from slides, test banks, past papers and class notes. Use for a revision app, study app or exam prep site.
-version: 3.3.0
+version: 3.4.0
 metadata:
-  engine: ">=4.3.0"
+  engine: ">=5.0.0"
   updated: "2026-12-26"
   changelog: CHANGELOG.md
 ---
 
-# Revision App Builder · v3.3.0
+# Revision App Builder · v3.4.0
 
 You build a revision app for one subject from whatever material the person has. The app is a fixed engine plus one content file. **Your job is the content**: notes with figures, cards and questions, each traceable to its source. The engine and its look (`assets/template/DESIGN.md`) are built, tested and approved; don't rewrite or restyle them.
 
@@ -42,7 +42,7 @@ pip install -r requirements.txt && playwright install chromium
 SKILL.md, CHANGELOG.md   ← this skill (the repo root is the skill folder)
 BACKLOG.md               ← parked ideas, not scheduled
 requirements.txt         ← Python packages for the scripts and tests
-assets/template/         ← copy this folder for every new subject (engine v4.3 + sample course)
+assets/template/         ← copy this folder for every new subject (engine v5 + sample course)
   DESIGN.md              ← the design system source of truth (tokens, type, spacing, motion, bans)
   index.html, sw.js, manifest.webmanifest, icons/   ← app shell, offline copy, home-screen icon
   engine/                ← never edit (app.js, app.css, labs.js, labs.css, sync.php)
@@ -78,9 +78,9 @@ tests/run_all.py         ← full Playwright + PWA + sync test suite against any
 tests/                   ← one t_*.py per area (progress migration, sync, updates, each screen) + fixtures
 ```
 
-## Engine 4.x layout and screen model
+## The app's layout and screens
 
-Every new course runs on **engine 4.3**. This is what the student sees, so you can write content that fits it and describe it correctly. Visual rules live in `assets/template/DESIGN.md`.
+Every new course runs on **engine 5**. This is what the student sees, so you can write content that fits it and describe it correctly. Visual rules live in `assets/template/DESIGN.md`.
 
 * **First visit: Cover, then setup.** A full-screen Cover in the course colour shows the title, real counts and the credits. **Personalise my study plan** opens five steps, each with sensible defaults:
   1. **Scope:** which chapters and question sources are in.
@@ -90,15 +90,15 @@ Every new course runs on **engine 4.3**. This is what the student sees, so you c
   5. **Rhythm:** try Read, Check and Keep once, see how to install the app, and read the course credits.
 
   Setup can be skipped at any point, runs once per course, and never appears for someone who already has progress. `tour: false` turns it off.
-* **Home:** one screen on a desktop. One next step (resume, unread, shaky, due, or exam close), **Quick 5**, the exam countdown with today's count against the goal, and a strip of sections. On phones it scrolls.
-* **Navigation:** the phone bar is **Home · Sections · Practise · Search**; the desktop spine adds **Formulas**.
-* **Sections and the reading page:** the map lists every chapter with bank coverage and Seen / Checked / Solid marks, plus a band for class notes (`kind: "class"`). A section opens with sticky **Read · Check · Keep** progress, a lede, numbered beats, **inline checks** right after the beat that teaches them (a wrong answer offers *Go to beat*), "Done reading", and **Keep** (flashcards, formulas, traps). On desktop the **Sections spine** stays on the left (`J` / `K` move between sections), and from 1440 px Keep sits in a drawer on the right. A course without `sections[]` falls back to chapters split at `<h3>`/`<h4>`.
-* **Practise (hub):** cards for **Practice questions**, the timed **Mock**, **Formulas**, and **Past papers**, **Methods/Frameworks**, **Written answers/Essay** and **Which method?** where the course has them. Old `#mock` and `#exam` links open the hub.
-* **Practice questions:** one adaptive queue with three doors (**Continue**, **Weak spots**, **Mistakes**), ordered shaky → likely → due → weakest new, with filters, "Not sure", Show a step, Show solution, swipe and keyboard shortcuts.
-* **Formulas:** formulas with a symbols glossary, key ideas and traps, with a weak-chapters filter.
-* **Search:** notes, cards, formulas and questions, offline.
-* **Settings:** one sheet. Colour, theme, text size, the study plan and **Replay setup tour** on top; sync and backup, study tools, install, about and credits, **Classic layout** and reset below.
-* **Exam dates:** each student keeps their own list on their device (quiz, midterm, final or other, each optionally limited to some chapters). The next one drives the countdown, the daily goal, the mock's default chapters and what Home suggests. The course's `exam` only fills in the first one.
+* **Side menu (phones: a bottom bar):** Home, Sections, Practise, then **the modules this course has**: Flashcards, Papers, Written answers, Methods, Reference. A module appears only when its content exists, so an economics course and a quantitative one show different menus in the same layout. Don't pad a course to fill the menu.
+* **Home:** what to do next, today's count against the daily goal with the last week and the days ahead, a **map of every section** (width = questions, fill = answered), and the credits. It changes with the situation: no date, exam passed, tomorrow, today, or everything covered.
+* **Sections and reading:** a ledger by chapter with each section's status (Solid, Started, Needs work, Not started) and how much of it has been answered. A section opens with its lede and numbered beats, **inline checks** right after the beat that teaches them, this page's parts and its **cards to keep** alongside, and what to do next at the end. `J` / `K` move between sections; `[` hides the contents.
+* **Practise:** a mixed set of 20, four sets that start in one tap (**Mistakes and guesses, Sections that need work, Due for review, Not seen yet**), **Build your own set**, a timed **mock**, and a tile for each module.
+* **A set:** one question at a time, with its table or figure beside it. *I'm guessing* sends a lucky answer back later, *Show a step* reveals `steps` one by one, and every answer ends with the explanation, the source and a link to the beat.
+* **Reference:** formulas with worked examples and traps, symbols, key ideas and traps, with a filter.
+* **Search:** notes, cards, formulas, methods and questions, offline, tolerant of spelling. A section number jumps straight there.
+* **Settings:** a window with its own side menu: Exam and pace, What's included, Appearance, Practice, Sync and backup, About.
+* **Exam dates:** each student keeps their own list on their device (quiz, midterm, final or other, each optionally limited to some chapters). The next one drives the countdown, the daily goal and what Home suggests. The course's `exam` only fills in the first one.
 * **Settings stay on the device.** Sync carries progress only. A backup file carries both, so it is the way to move settings to a new phone.
 * **Icons:** Phosphor Duotone, built into the engine. Don't add other icons or emoji to the interface.
 * **Updates:** a published update applies by itself when nobody would notice; otherwise a small bar offers Update / Later. It never interrupts a mock exam, a half-written answer or setup.
@@ -240,7 +240,7 @@ Work chapter by chapter in chunks of about 40, validate each part with `python3 
 1. Copy `assets/template/` to `../ECON101/app/` (called `<folder>` below). Assemble `course/course.js` either from `course-src/` via `python3 scripts/build_course.py ../ECON101/course-src ../ECON101/app --tz <timezone>` (see `references/course-schema.md`; it parses the section model, expands `<!--check:-->` placeholders and applies `merged` → `C.secAlias`) or by writing `course/course.js` directly, and add exhibits. Set `id` (permanent), `code`, `title`, `theme.accent`, `sources` and `exam`, plus `credits` as agreed at the checkpoint (`attribution: false` only if the person asks to hide the Revision Kit link). Every figure needs both layouts: the wide one and a phone one about 340 wide (use `@fig_pair` and the responsive builders in `figkit.py`; see `references/visuals.md`).
 2. Icons and link preview: `python3 scripts/make_icons.py <folder> --letter E --accent "#2B4C7E" --name "ECON101 Revision" --short ECON101` writes the favicon, PWA and iPhone icons and the manifest. Add `--share --title "Economics for Managers" --subtitle "Midterm revision" --code ECON101` to draw the 1200 × 630 share image (`icons/share.png`) as well, and look at it. Then write the title, description, Open Graph and Twitter tags into `index.html`, following `references/sharing.md`. Link previews never run JavaScript, so the static `<title>` must be the course's, not the template's. **Keep people's names out of these tags**: chat apps cache and spread them.
 3. Run `python3 scripts/check_course.py <folder>/course/course.js --strict` until it reports 0 problems. It checks ids, answers, exhibits, sections, origins, refs, leftover placeholders, the section model (beats, checks, card/formula `sec`, check placement, word limits on sections/beats/ledes) and a visual in every section (a table-led beat section needs no figure). It also warns about a **spoiled check**: an inline `num` check whose answers are printed in the text above it. Fix every one — move the numbers out, or swap in a fresh-number question — before you deliver. Then `python3 scripts/search_check.py <folder>` until every search test passes; when a search returns the wrong thing, fix the aliases or notes and add it as a test.
-4. Run `python3 scripts/phone_check.py <folder> --widths 320,375` until it reports 0 problems, and run `tests/run_all.py <folder>` until all tests pass. Then open `index.html` in a browser and inspect the real screens: the Cover and all five setup steps (names and counts correct), Home, Sections map, a Section page (inline checks, Keep drawer at 1440 px, desktop spine + `J`/`K`), Practise hub + Mock, Formulas, Search, Settings, dark mode, and 150% text scale. The red banner at the top lists any content problem the engine finds.
+4. Run `python3 scripts/phone_check.py <folder> --widths 320,375` until it reports 0 problems, and run `tests/run_all.py <folder>` until all tests pass. Then open `index.html` in a browser and inspect the real screens: the Cover and all five setup steps (names and counts correct), Home, Sections map, a Section page (inline checks, cards at 1440 px, `J`/`K`), Practise and a mock, every module in the side menu, Search, Settings, dark mode, and 150% text scale. The red banner at the top lists any content problem the engine finds.
 5. **Independent verification loop.** Prove the app against the sources, with a reader who didn't write it. Follow `references/verification.md`:
 
    ```bash
@@ -290,7 +290,7 @@ Every change after the first delivery (new material, fixes, a new engine) follow
 2. If updating by hand, run the checks (step 3 and 4 above), then **stamp** (step 6). Stamping gives the update a new date and build code; without it phones can't tell anything changed.
 3. Zip only the app files, dotfiles included: `index.html sw.js manifest.webmanifest .htaccess engine course icons` (`update_courses.py` builds this zip automatically). The person uploads it and extracts it **over** the old folder (not into a new subfolder).
 4. Verify the live site when its address is known: fetch `index.html` and check the `?v=` codes match this build, and fetch `engine/app.js` and check `ENGINE_VERSION`. If the site serves old files, the host is caching: purge the host's CDN/page cache (e.g. any static or PHP host) and check `.htaccess` was uploaded.
-5. Tell the person what phones will see. On engine 4.x the update applies by itself on the next open or when the app comes back to the screen; someone in the middle of studying sees a small **Update / Later** bar instead, and nothing interrupts a mock exam. Phones on 3.3.1–3.x show the Update bar and are moved to 4.x on their next open. A phone older than 3.3.1 switches on the **second** open after the upload; on an installed iPhone app, an "open" means swiping it away and reopening it.
+5. Tell the person what phones will see. On engine 4 and later the update applies by itself on the next open or when the app comes back to the screen; someone in the middle of studying sees a small **Update / Later** bar instead, and nothing interrupts a mock exam. Phones on 3.3.1–3.x show the Update bar and are moved to 4.x on their next open. A phone older than 3.3.1 switches on the **second** open after the upload; on an installed iPhone app, an "open" means swiping it away and reopening it.
 6. Record it: add the change to the course's own notes, bump the engine `CHANGELOG.md` if the engine changed, and bump this skill if the workflow changed (see Versions).
 
 ### Working on the engine or this skill
@@ -316,4 +316,4 @@ Changes to the engine, the scripts or this file are not course work, and follow 
 * **Stable ids.** Progress is keyed by question `id`, so never renumber after people start using the app. Convention: `<ch>-tb###` bank, `<ch>-sl##` slides, `<ch>-cn##` class notes, `<ch>-a##` AI-written, `k-<ch>-##` cards. Check new ids against existing ones before adding.
 * **Don't touch the engine or its look.** If the engine lacks something, raise it as an engine change (it affects every subject) instead of patching one course's copy. When discussing design, show screenshots of the real app, not invented mockups.
 * **Copyrighted material** (test banks, textbooks) stays in the person's private delivery and private repos. Never publish it publicly.
-* **Versions.** This skill is v3.3.0 and needs engine ≥ 4.3.0 (shown in Settings and at the top of `engine/app.js`). When you change the skill, bump `version` here and add a line to `CHANGELOG.md`: major for a breaking schema or workflow change, minor for new capability, patch for fixes. **Saved copies do not update themselves.** After every skill change, tell the person to re-pull the kit (or refresh their saved copy from the public repo) so they run the new version. The repo is the source of truth: when a saved copy runs, it reads the repo's `SKILL.md` and follows it if the repo's version is higher.
+* **Versions.** This skill is v3.4.0 and needs engine ≥ 5.0.0 (shown in Settings and at the top of `engine/app.js`). When you change the skill, bump `version` here and add a line to `CHANGELOG.md`: major for a breaking schema or workflow change, minor for new capability, patch for fixes. **Saved copies do not update themselves.** After every skill change, tell the person to re-pull the kit (or refresh their saved copy from the public repo) so they run the new version. The repo is the source of truth: when a saved copy runs, it reads the repo's `SKILL.md` and follows it if the repo's version is higher.

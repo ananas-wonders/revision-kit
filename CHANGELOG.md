@@ -2,6 +2,11 @@
 
 Versioning: MAJOR = breaking change to the course schema or workflow · MINOR = new capability · PATCH = fixes and wording.
 
+## 3.4.0 (2026-12-27)
+- Requires engine 5.0.0. **Run `update_courses.py` on apps you have already built** to give them the new layout; content and progress stay as they are.
+- The screen model describes the new layout: a side menu that lists each course's own modules, the section map, one-tap sets and the Settings window.
+- `phone_check.py` walks every section, method, module and Settings page, and the longest question of each type before and after checking.
+
 ## 3.3.0 (2026-12-26)
 - Still needs engine 4.3.0. Apps you have already built don't change.
 - **Someone else checks the work.** A new verification loop (`scripts/verify_loop.py`, guide in `references/verification.md`) gives a second reader the sources and the questions without the answers. They answer for themselves, and the script compares.

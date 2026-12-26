@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Revision engine v4.3.0 (see CHANGELOG.md)
+   Revision engine v5.0.0 (see CHANGELOG.md)
    Reads window.COURSE (course/course.js) and renders the whole app.
    Nothing in here is course-specific. See SCHEMA.md for the content format.
 
@@ -17,7 +17,7 @@
    ========================================================================== */
 (function(){
 'use strict';
-const ENGINE_VERSION='4.3.0';
+const ENGINE_VERSION='5.0.0';
 const C=window.COURSE;
 if(!C){document.body.innerHTML='<p style="padding:40px;font:16px system-ui">course/course.js did not load — check the file path.</p>';return;}
 
@@ -533,7 +533,6 @@ function loadP(){
     if(!fromLabsParam){
       U.v4Note=true;dirtyU=true;
       /* plan 10 E4 (P1-9): brand-new users never get the migration toast on first open */
-      if(hadSaved&&!loadNotice)loadNotice='The app has a new layout. Settings → Classic layout switches back.';
     }
   }
   /* 4.3 first visit: U.setup = {v,done,step}. Anyone who has used this course (or took the old tour) is done.
@@ -1522,6 +1521,7 @@ function clearEphemPr(){
 function applyHash(raw,onBoot){
   const clean=String(raw||'').replace(/^#\/?/,'');
   if(!clean)return false;
+  if(onBoot&&labsBootOn())return true;      /* the layout reads the address itself once it has loaded */
   if(window.REVISION_LABS&&REVISION_LABS.applyHash&&REVISION_LABS.applyHash(clean,onBoot))return true;
   const parts=clean.split('/').map(s=>{try{return decodeURIComponent(s);}catch(e){return s;}});
   const head=parts[0];
