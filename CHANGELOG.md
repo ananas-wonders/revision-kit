@@ -2,6 +2,12 @@
 
 Versioning: MAJOR = breaking change to the course schema or workflow · MINOR = new capability · PATCH = fixes and wording.
 
+## 3.6.0 (2026-12-26)
+- Requires engine 5.2.0. **Run `update_courses.py` on apps you have already built.** Pictures need the new engine; content and progress stay as they are.
+- **Every section opens with a picture.** The new `scripts/pictokit.py` draws whiteboard-style illustrations from the course's own numbers: a balance, two cases side by side, before and after, a chain or loop, a deciding question, a scale between extremes, people out of a hundred, piles, stacks, a timeline, and how strongly one thing answers another. Each comes with a phone drawing and 141 icons to choose from.
+- `references/visuals.md` explains which picture suits which idea. `check_course.py` lists the sections that still have none, and the verification loop checks what each picture claims.
+- Method pages now show each step beside its worked numbers. Start the example's lines with `Step 1:`, `Step 2:` to get this.
+
 ## 3.5.0 (2026-12-26)
 - Requires engine 5.1.0.
 - **Mid-semester / final-exam transitions:** courses can now mark earlier chapters `defaultOff: true` (starting disabled for both new and existing students, including in Setup step 1, while staying re-enableable) and publish an announced `exam` with `id`, optional `time`, and `chapters` that automatically reaches existing devices once without overwriting manual student edits.

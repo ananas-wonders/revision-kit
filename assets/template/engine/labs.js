@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Revision engine v5.0.0 — the Studio layout (DESIGN.md §12).
+   Revision engine v5.2.0 — the Studio layout (DESIGN.md §12).
    Everything a student sees. Progress, marking, sync, updates, pacing and mocks
    stay in app.js and are reached through REVISION._core; nothing here writes to
    storage itself. Off with ?classic=1, U.classic === true or C.layout === 'classic'.
@@ -88,6 +88,7 @@
     const SETS = { miss: ['Mistakes and guesses', isMiss], weak: ['Sections that need work', isWeak], due: ['Due for review', isDue], new: ['Not seen yet', isNew], all: ['All questions', () => true], method: ['Which method?', q => /method choice/i.test(q.skill || '')] };
     const inSet = k => m1('set' + k, () => pool().filter(SETS[k][1]));
 
+    const mine = () => m1('mine', () => SECS.filter(s => inScope(s.ch))), others = () => m1('others', () => SECS.filter(s => !inScope(s.ch))), chOn = () => C.chapters.filter(c => inScope(c.id)), cardsOn = () => CARDS.filter(c => inScope(c.ch));
     const scoped = () => { const ev = core.Events.chapters(); return SECS.filter(s => inScope(s.ch) && (!ev || ev.includes(s.ch))); };
     const finished = s => wasRead(s) && checksDone(s) >= checksOf(s).length;
     const current = () => { const l = SEC[U().lastSec], open = scoped().filter(s => !finished(s)); return l && inScope(l.ch) && !finished(l) ? l : open[0] || null; };
@@ -109,8 +110,8 @@
     const exam = () => m1('exam', () => { if (core.Events.off()) return null; const e = core.Events.next() || core.Events.list().slice(-1)[0]; return e ? { id: e.id, label: core.Events.name(e), date: e.date, time: e.time || '', chapters: e.chapters, D: core.Events.days(e) } : null; });
     const pace = () => m1('pace', () => {
       const p = core.Pace.plan(), t = core.dailyTarget(), e = exam(), D = e ? e.D : null, auto = p.mode === 'auto', miss = inSet('miss').length;
-      const today = hist()[dkey(now())] || 0, goal = !auto ? t.t : D === 0 ? 10 : D === 1 ? Math.max(10, Math.min(30, miss)) : t.t;
-      return { D, goal, auto, today, left: p.left, spare: Math.max(0, D > 6 ? 2 : D > 3 ? 1 : 0), slack: p.spare, tight: D > 1 && p.late, need: p.enough, days: p.need, reach: D > 0 ? Math.min(p.left, goal * D) : 0, end: addDays(now(), Math.max(0, p.need - 1)) };
+      const today = hist()[dkey(now())] || 0, off = p.mode === 'off', goal = off ? 0 : !auto ? t.t : D === 0 ? 10 : D === 1 ? Math.max(10, Math.min(30, miss)) : t.t;
+      return { D, goal, off, auto, today, left: p.left, spare: auto && D > 2 ? 1 : 0, slack: p.spare, tight: D > 1 && p.late, need: p.enough, days: p.need, reach: D > 0 ? Math.min(p.left, goal * D) : 0, end: addDays(now(), Math.max(0, p.need - 1)) };
     });
     function record(q, resp, res, guess) {
       core.record(q, resp, res, !!guess);
@@ -152,11 +153,12 @@
         for (let c = 0; c < cols; c++) { const body = rows.filter(r => r.cells[c] && r.cells[c].tagName === 'TD').map(r => r.cells[c]).filter(x => x.textContent.trim()); if (body.length && body.every(x => /^[\s$£€(+−–-]*[\d.,]+[\s%)kKmM]*$/.test(x.textContent))) rows.forEach(r => r.cells[c] && r.cells.length === cols && r.cells[c].classList.add('r')); }
       });
       d.querySelectorAll('.qcheck').forEach(x => { if (!Q[x.dataset.q]) x.remove(); });
+      d.querySelectorAll('.formula').forEach(x => { x.innerHTML = math(x.innerHTML); });
       return d;
     }
     const clean = h => { const d = document.createElement('div'); d.innerHTML = h || ''; return tidy(d).innerHTML; };
 
-    return { QS, Q, so, SECS, SEC, CH, CARD, CARDS, SRC, qBySec, cBySec, no, TYPE, STAT, SETS, strip, clean, dkey, addDays, midnight, rng, shuffle, touch, fresh, rec, inScope, pool, cardOK, beatRead, beatsRead, wasRead, readBeat, markSeen, checksOf, checksDone, secStat, finished, current, any, inSet, smart, draw, hist, exam, pace, record, orderStart, matchOpts, right, resp, ready, grade, badNums, clozeOK, noteFor, findSec, written };
+    return { mine, others, chOn, cardsOn, QS, Q, so, SECS, SEC, CH, CARD, CARDS, SRC, qBySec, cBySec, no, TYPE, STAT, SETS, strip, clean, dkey, addDays, midnight, rng, shuffle, touch, fresh, rec, inScope, pool, cardOK, beatRead, beatsRead, wasRead, readBeat, markSeen, checksOf, checksDone, secStat, finished, current, any, inSet, smart, draw, hist, exam, pace, record, orderStart, matchOpts, right, resp, ready, grade, badNums, clozeOK, noteFor, findSec, written };
   })();
 
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
@@ -170,10 +172,91 @@
   const U = core.U, P = core.P, save = () => core.save();
   const isDark = () => root.dataset.theme === 'dark';
   function look(fade, change) {
-    const go = () => { if (change) change(); root.style.setProperty('--rs', core.Settings.scale() / 100); };
+    const go = () => { if (change) change(); };
     if (fade && !calm()) { root.classList.add('theming'); go(); clearTimeout(look.t); look.t = setTimeout(() => root.classList.remove('theming'), 420); } else go();
   }
   const setQ = (el, k, v) => { if (el) el.setAttribute(k, v); };
+
+  /* ── formulas: the plain text in the course file, typeset ──
+     "Q = f ÷ (s − v)" becomes a stacked fraction with italic variables. Text the parser doesn't know is left as it is,
+     and nothing is ever dropped: the words, numbers and signs on screen are the ones in the course file. */
+  const math = (function () {
+    const REL = '=≈≠≤≥<>→⇒⟺⇔', BIN = '+−×·±-', OPEN = { '(': ')', '[': ']', '{': '}' };
+    const esc1 = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    function tokens(html) {
+      const t = document.createElement('template'); t.innerHTML = html; const lines = [[]]; let bold = false, sp = false;
+      const put = k => { lines[lines.length - 1].push(Object.assign({ sp, bold }, k)); sp = false; };
+      (function walk(n) {
+        n.childNodes.forEach(c => {
+          if (c.nodeType === 3) {
+            const re = /(\s+)|(\$?\d[\d,]*(?:\.\d+)?%?)|((?:%?[Δ∆]|%)?[\p{L}][\p{L}\p{M}’'₀-₉ₐ-ₜ₊₋]*\*?|%)|([^\s])/gu; let m;
+            while ((m = re.exec(c.data))) { const l = lines[lines.length - 1], p = l[l.length - 1]; if (m[1]) sp = true; else if (m[2] && p && !sp && p.t === 'w' && !p.x && /^[A-Za-z]$/.test(p.s) && /^\d$/.test(m[2])) p.x = `<sub>${m[2]}</sub>`; else if (p && p.t === 'o' && p.s === '^') { l.pop(); l[l.length - 1].x = (l[l.length - 1].x || '') + `<span class="sr">^</span><sup>${esc1(m[0])}</sup>`; } else if (m[2]) put({ t: 'n', s: m[2] }); else if (m[3]) put({ t: 'w', s: m[3] }); else put({ t: 'o', s: m[4] }); }
+          } else if (c.nodeType === 1) {
+            const g = c.tagName; if (g === 'BR') { lines.push([]); sp = false; } else if (g === 'SUB' || g === 'SUP') { const l = lines[lines.length - 1], p = l[l.length - 1]; if (p) p.x = (p.x || '') + `<${g.toLowerCase()}>${c.innerHTML}</${g.toLowerCase()}>`; }
+            else { const was = bold; bold = bold || g === 'B' || g === 'STRONG'; walk(c); bold = was; }
+          }
+        });
+      })(t.content);
+      return lines;
+    }
+    /* " · " between statements starts a new line; a tight "α·max" is a product */
+    function split(l) { const out = [[]]; let d = 0; l.forEach((k, i) => { if (k.t === 'o' && '([{'.includes(k.s)) d++; if (k.t === 'o' && ')]}'.includes(k.s)) d--; if (k.t === 'o' && k.s === '·' && !d && k.sp && l[i + 1] && l[i + 1].sp) out.push([]); else out[out.length - 1].push(k); }); return out.filter(x => x.length); }
+    function word(k) {
+      const m = /^(%?[Δ∆]|%)?(.*)$/u.exec(k.s), pre = m[1] || '', w = m[2], sub = k.x ? k.x.replace(/<su[bp]>/g, s => s) : '';
+      if (/^[a-z][A-Z]$/.test(w)) return { h: `<i>${w[0]}</i><i>${w[1]}</i>` + sub, words: 0 };
+      if (/^[QPE][dsx]$/.test(w)) return { h: `${pre}<i>${w[0]}</i><sub>${w[1]}</sub>` + sub, words: 0 };
+      const core1 = w.replace(/[₀-₉ₐ-ₜ₊₋*’']/g, ''), it = core1.length === 1 && /\p{L}/u.test(core1) && core1 !== 'Σ' || /^[A-Za-z]\d+$/.test(w), caps = core1.length > 1 && core1 === core1.toUpperCase();
+      const body = core1 === 'Σ' ? `<span class="msum">Σ</span>` : it ? `<i>${esc1(w)}</i>` : caps ? `<span class="mcap">${esc1(w)}</span>` : `<span class="mtx">${esc1(w)}</span>`;
+      return { h: (pre ? `<span class="mpre">${pre}</span>` : '') + body + sub, words: !it && !caps && core1 !== 'Σ' ? 1 : 0 };
+    }
+    function parse(l, i, end, depth) {                      /* → [nodes, next] */
+      const out = [];
+      for (; i < l.length; i++) {
+        const k = l[i]; let n;
+        if (k.t === 'o' && end && k.s === end) return [out, i];
+        if (k.t === 'o' && OPEN[k.s]) { const [inn, j] = parse(l, i + 1, OPEN[k.s], depth + 1); const e = l[j]; n = { g: k.s, c: e ? e.s : '', inn, x: e && e.x || '' }; i = j; }
+        else if (k.t === 'o' && k.s === '|') { let j = i + 1, d = 0; for (; j < l.length; j++) { const s = l[j].t === 'o' && l[j].s; if (s && OPEN[s]) d++; else if (s && ')]}'.includes(s)) d--; else if (s === '|' && !d) break; } if (j < l.length) { n = { g: '|', c: '|', inn: parse(l.slice(i + 1, j), 0, null, depth + 1)[0], x: l[j].x || '' }; i = j; } else n = { h: '|' }; }
+        else if (k.t === 'o' && k.s === '÷') n = { op: '÷' };
+        else if (k.t === 'o' && k.s === '-' && !k.sp) n = { h: '-' };
+        else if (k.t === 'o' && (REL + BIN).includes(k.s)) { const p = out[out.length - 1]; n = { op: k.s, rel: REL.includes(k.s), un: '−-+±'.includes(k.s) && (!p || p.op) }; }
+        else if (k.t === 'o') n = { h: esc1(k.s) + (k.x || ''), pun: /[,;:]/.test(k.s) };
+        else if (k.t === 'n') n = { h: `<span class="mnum">${k.s}</span>` + (k.x || '') };
+        else n = word(k);
+        n.sp = k.sp; if (k.bold) n.b = 1; out.push(n);
+      }
+      return [out, i];
+    }
+    const wordy = r => r.reduce((a, n) => a + (n.words || 0) + (n.inn ? wordy(n.inn) : 0), 0);
+    function frac(ns, depth) {
+      ns.forEach(n => { if (n.inn) n.inn = frac(n.inn, depth + 1); });
+      const out = []; let run = [], cut = 0;                  /* run = what the next ÷ would divide */
+      for (let i = 0; i < ns.length; i++) {
+        const n = ns[i];
+        if (n.op === '÷') {
+          const den = []; let j = i + 1; while (j < ns.length && !ns[j].op && !ns[j].pun && !(den.length && ns[j].inn && ns[j].sp && wordy(ns[j].inn) > 1)) den.push(ns[j++]);
+          const num = out.slice(cut), tall = x => x.some(y => y.f || y.inn && tall(y.inn));
+          if (num.length && den.length && wordy(num) < 7 && wordy(den) < 7 && !(depth > 1 && (tall(num) || tall(den)))) { out.length = cut; out.push({ f: [num, den], sp: num[0].sp, deep: tall(num) || tall(den) }); i = j - 1; continue; }
+          out.push(Object.assign(n, { op: '÷' })); cut = out.length; continue;
+        }
+        out.push(n); if (n.op || n.pun) cut = out.length;
+      }
+      return out;
+    }
+    const peel = r => r.length === 1 && r[0].g && '([{'.includes(r[0].g) && !r[0].x ? r[0].inn : r;
+    const hasF = r => r.some(n => n.f || n.inn && hasF(n.inn));
+    function draw(ns, top) {
+      return ns.map((n, i) => {
+        let h; const gap = n.sp && i && !n.op && !(ns[i - 1] || {}).op ? ' ' : '';
+        if (n.f) { const [a, b] = n.f, pa = peel(a), pb = peel(b); h = `<span class="mf"><span class="mn">${pa !== a ? `<span class="sr">${a[0].g}</span>` : ''}${draw(pa)}${pa !== a ? `<span class="sr">${a[0].c}</span>` : ''}</span><span class="sr"> ÷ </span><span class="md">${pb !== b ? `<span class="sr">${b[0].g}</span>` : ''}${draw(pb)}${pb !== b ? `<span class="sr">${b[0].c}</span>` : ''}</span></span>`; }
+        else if (n.inn) { const t = hasF(n.inn) ? ' tall' : ''; h = `<span class="mg${t}"><span class="mb">${n.g}</span>${draw(n.inn)}<span class="mb">${n.c}</span></span>${n.x}`; }
+        else if (n.op) h = `${top && i && !n.un ? '<wbr>' : ''}<span class="${n.un ? 'mun' : n.rel ? 'mrel' : 'mbin'}">${esc1(n.op)}</span>`;   /* a long line may break before a sign */
+        else h = n.h;
+        return gap + (n.b ? `<b>${h}</b>` : h);
+      }).join('');
+    }
+    const memo = {};
+    return html => memo[html] || (memo[html] = (() => { try { return `<span class="math">${tokens(html).flatMap(split).map(l => `<span class="ml">${draw(frac(parse(l, 0, null, 0)[0], 0), true)}</span>`).join('')}</span>`; } catch (e) { return html; } })());
+  })();
 
   /* ───────── glide pill ───────── */
   const last = {};
@@ -204,8 +287,8 @@
   const letter = (C.shortTitle || C.title || C.code || 'R').trim()[0].toUpperCase();
   function mount() {
     /* the Classic shell stays in the page, out of sight, because the core looks for some of its parts */
-    const cl = document.createElement('div'); cl.id = 'classic-shell'; cl.hidden = true; cl.inert = true;
-    const toastEl = $('#toast'); [...body.childNodes].forEach(n => { if (n.nodeName !== 'SCRIPT') cl.append(n); }); $$('#main,#view,.skip', cl).forEach(e => { if (e.id === 'main') e.removeAttribute('id'); });
+    const cl = $('#classic-shell') || document.createElement('div'); cl.id = 'classic-shell'; cl.hidden = true; cl.inert = true;
+    const toastEl = $('#toast'); [...body.childNodes].forEach(n => { if (n !== cl && n.nodeName !== 'SCRIPT') cl.append(n); }); $$('#main,#view,.skip', cl).forEach(e => { if (e.id === 'main') e.removeAttribute('id'); });
     const app = document.createElement('div'); app.id = 'app';
     app.innerHTML = `<a class="skip" href="#main" data-a="skip">Skip to content</a><header class="phtop" id="phtop"></header><aside class="rail" id="rail"></aside><div class="toc-scrim" id="tscrim" data-a="toc"></div><nav class="toc" id="toc" aria-label="Contents" inert></nav><main id="main" tabindex="-1"></main><nav class="phnav" id="phnav" data-glide="x" data-gid="phnav" aria-label="Main" style="--n:${PHONE.length}"></nav>
       <dialog class="find" id="find" aria-label="Search"></dialog><dialog class="setd" id="set" aria-label="Settings"></dialog><dialog class="dlg" id="dlg" aria-label="Options"></dialog><dialog class="lightbox" id="box" aria-label="Figure"></dialog><div class="mtip" id="mtip" aria-hidden="true"></div>`;
@@ -255,7 +338,7 @@
   addEventListener('hashchange', () => route());
   addEventListener('popstate', () => { R.back = true; }, true);
   const redraw = () => { if (!main) return; const y = scrollY, f = document.activeElement, k = f && main.contains(f) && f.dataset.a && `[data-a="${f.dataset.a}"][data-v="${f.dataset.v}"]`; VIEWS[R.view](...R.a); glides(main); paintRail(); scrollTo(0, y); if (k) { const e = $(k, main); if (e) e.focus({ preventScroll: true }); } };
-  function leave() { hideTip(); clearInterval(clock); }
+  function leave() { hideTip(); clearInterval(clock); clearInterval(WT); }
 
   /* ───────── home ───────── */
   const beatTitle = (s, id) => { const b = s.beats.find(x => x.id === id); return b ? b.title : ''; };
@@ -281,36 +364,39 @@
     const form = (t, l) => `<form data-f="exam"><label for="exd">${l}</label><input type="date" id="exd" min="${K.dkey(Date.now())}" required><div class="rowb"><button class="btn">Set date</button><button type="button" class="btn bare" data-a="noexam">${t}</button></div></form>`;
     if (past) return `<section class="pace" aria-labelledby="pcT"><h2 id="pcT" class="hi">${I('calendar-x', 'warm')}${esc(e.label)} was ${D === -1 ? 'yesterday' : D > -45 ? pl(-D, 'day') + ' ago' : 'on ' + fdate(e.date, { day: 'numeric', month: 'long' })}</h2><p class="say">${K.any() ? 'Your progress is all still here. Set the next date and the daily pace is worked out again from what is left.' : 'Set the date of your next exam and the app works out a daily pace.'}</p>${form('Study without a date', 'Next exam')}</section>`;
     const H = K.hist(), seenAny = Object.keys(H).length, goalL = pc.goal;
-    if (!seenAny && D == null) return `<section class="pace" aria-labelledby="pcT"><h2 id="pcT" class="hi">${I('target', 'warm')}Set a pace you can keep</h2><p class="say">You can change this at any time.</p><div class="picker" role="group" aria-label="Daily goal">${[['light', 10, 'Light', 'about 10 minutes'], ['auto', 15, 'Steady', 'about 15 minutes'], ['sprint', 35, 'Intense', 'about 40 minutes']].map(([k, n, a, b]) => `<button type="button" data-a="goal" data-v="${k}" aria-pressed="${core.Pace.goal().mode === k}"><b>${n} a day</b><span>${a}, ${b}</span></button>`).join('')}</div><button class="lnk" data-a="settings" data-v="exam">Add an exam date ${AR}</button></section>`;
+    if (!seenAny && D == null) return `<section class="pace" aria-labelledby="pcT"><h2 id="pcT" class="hi">${I('target', 'warm')}Set a pace you can keep</h2><p class="say">You can change this at any time.</p><div class="picker" role="group" aria-label="Daily goal">${[['light', 10, 'Light', 'about 10 minutes'], ['auto', 15, 'Automatic', 'about 15 minutes'], ['sprint', 35, 'Medium', 'about 40 minutes']].map(([k, n, a, b]) => `<button type="button" data-a="goal" data-v="${k}" aria-pressed="${core.Pace.goal().mode === k}"><b>${n} a day</b><span>${a}, ${b}</span></button>`).join('')}</div><button class="lnk" data-a="settings" data-v="exam">Add an exam date ${AR}</button></section>`;
     const T = Date.now(), bars = [], P7 = 7, vals = Array.from({ length: P7 }, (_, i) => H[K.dkey(K.addDays(T, i - P7))] || 0);
-    const top = Math.max(goalL * 1.18, ...vals, pc.today) || 1, h = v => Math.max(0, Math.min(100, v / top * 100)).toFixed(1) + '%'; let n = 0;
-    if (seenAny) vals.forEach((v, i) => bars.push(`<i class="bar ${v >= goalL ? 'hit' : ''}" style="--h:${h(v)};--n:${n++}" title="${fdate(K.addDays(T, i - P7))}: ${pl(v, 'question')}"></i>`));
-    bars.push(`<i class="bar now" style="--h:${h(Math.max(goalL, pc.today))};--f:${Math.min(100, pc.today / Math.max(goalL, pc.today) * 100)}%;--n:${n++}" title="Today: ${pc.today} of ${goalL}"></i>`);
-    const ahead = D == null ? 0 : Math.max(0, D - 1), show = Math.min(ahead, 30);
+    const top = Math.max(goalL * 1.18, ...vals.map(v => v * 1.05), pc.today * 1.05, 5), h = v => Math.max(0, Math.min(100, v / top * 100)).toFixed(1) + '%'; let n = 0;
+    if (seenAny) vals.forEach((v, i) => bars.push(`<i class="bar ${v && v >= goalL ? 'hit' : ''}" style="--h:${h(v)};--n:${n++}" title="${fdate(K.addDays(T, i - P7))}: ${pl(v, 'question')}"></i>`));
+    bars.push(`<i class="bar now" style="--h:${h(Math.max(goalL, pc.today))};--f:${Math.min(100, pc.today / Math.max(goalL, pc.today, 1) * 100)}%;--n:${n++}" title="Today: ${pc.today} of ${goalL}"></i>`);
+    const ahead = D == null || pc.off ? 0 : Math.max(0, D - 1), show = Math.min(ahead, 30);
     for (let i = 1; i <= show; i++) { const real = ahead > show && i > show - pc.spare ? ahead - (show - i) : i; const rev = real > ahead - pc.spare; bars.push(`<i class="bar ${rev ? 'rev' : 'plan'}" style="--h:${rev ? '26%' : h(goalL)};--n:${n++}" title="${fdate(K.addDays(T, real))}: ${rev ? 'kept free for review' : goalL + ' planned'}"></i>`); }
-    if (D > 0) bars.push(`<span class="bar exam" style="--n:${n}">${I('graduation-cap')}</span>`);
-    const line = `<div class="goal" style="bottom:${h(goalL)}"><span class="num">goal ${goalL}</span></div>`;
-    let say = '';
-    if (D === 0) say = 'No new questions planned today.';
-    else if (D === 1) say = K.inSet('miss').length ? 'Tonight’s goal is mistakes only.' + (pc.unseen ? ' Anything you haven’t seen can wait.' : '') : 'A light goal for tonight.' + (pc.unseen ? ' Anything you haven’t seen can wait.' : '');
-    else if (!pc.left) say = 'Everything on this exam is solid. The goal is review only.';
-    else if (pc.tight) say = '';
-    else if (D != null) say = pc.auto ? `<b>${goalL} a day</b> makes the ${nf(pc.left)} that aren’t solid yet solid in time${pc.spare ? `, with ${pl(pc.spare, 'day')} kept free` : ''}.` : `At ${goalL} a day you finish on ${fdate(pc.end)}${pc.slack >= 0 ? '.' : `, <b>after the exam</b>. ${pc.need} a day would fit.`}`;
-    else say = `${pl(pc.left, 'question')} not solid yet. At ${goalL} a day that is ${pl(pc.days, 'day')}.`;
-    const note = pc.tight && pc.auto ? `<p class="note">There isn’t time for all ${nf(pc.left)}. At ${goalL} a day you’ll cover about ${nf(pc.reach)}, ${seenAny ? 'so start with mistakes and the sections that need work' : 'so take the sections in order and move on once one feels easy'}.</p>` : pc.tight ? `<p class="note">At ${goalL} a day you’ll cover about ${nf(pc.reach)} before the exam. All ${nf(pc.left)} take ${nf(pc.need)} a day.</p>` : '';
+    if (D > 0 && !pc.off) bars.push(`<span class="bar exam" style="--n:${n}">${I('graduation-cap')}</span>`);
+    const line = pc.off ? '' : `<div class="goal" style="bottom:${h(goalL)}"><span class="num">goal ${goalL}</span></div>`;
+    let say = ''; const lastDay = D > 1 ? fdate(K.addDays(T, D - 2), { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+    if (pc.off) say = pc.left ? `No daily goal. ${pl(pc.left, 'question')} left, whenever you like.` : 'You’ve answered everything on this exam.';
+    else if (D === 0) say = 'No new questions planned today.';
+    else if (D === 1) say = (K.inSet('miss').length ? 'Tonight is for mistakes only.' : 'A light goal for tonight.') + (pc.left ? ' Anything you haven’t seen can wait.' : '');
+    else if (!pc.left) say = 'You’ve answered everything on this exam. From here it’s review.';
+    else if (D != null && pc.auto) say = pc.goal > 100 ? `Each day starts with what helps most: your mistakes, then the sections you know least.` : `<b>${goalL} a day</b> finishes everything by ${lastDay}, with the day before the exam free.`;
+    else if (D != null) say = pc.tight ? `At ${goalL} a day you’ll get through about ${nf(pc.reach)} of ${nf(pc.left)}. Each set starts with what you know least.` : `At ${goalL} a day you finish on ${fdate(pc.end, { weekday: 'long', day: 'numeric', month: 'long' })}.`;
+    else say = `${pl(pc.left, 'question')} left. At ${goalL} a day that is ${pl(pc.days, 'day')}.`;
+    const note = '';
     const title = D == null ? 'Your week' : D === 0 ? 'Exam day' : D === 1 ? esc(e.label) + ' tomorrow' : `${D} days to ${esc(/^(the|my) /i.test(e.label) ? e.label : e.label.replace(/ exam$/i, ''))}`;
     return `<section class="pace" aria-labelledby="pcT"><header><div><h2 id="pcT" class="hi">${I('calendar-blank', 'warm')}${title}</h2>${e ? `<p class="d">${fdate(e.date, { weekday: 'long', day: 'numeric', month: 'long' })}${e.time ? ' · ' + esc(e.time) : ''}</p>` : ''}</div>${edit}</header>
-      <p class="today"><b class="num">${pc.today}</b><span>${pc.today >= goalL ? (D === 0 ? 'answered today' : `today, goal of ${goalL} met`) : `of ${goalL} ${D === 1 ? 'questions tonight' : 'questions today'}`}</span></p>
-      <div class="plot" role="img" aria-label="${seenAny ? 'Questions answered on each of the last 7 days: ' + vals.join(', ') + '. ' : ''}Today ${pc.today}. Goal ${goalL} a day.">${line}${bars.join('')}</div>
-      <div class="axis" aria-hidden="true"><span>${seenAny ? fdate(K.addDays(T, -P7), { day: 'numeric', month: 'short' }) : 'Today'}</span>${ahead > show ? `<span>${ahead - show} days not drawn</span>` : ''}<span>${D > 0 ? fdate(e.date, { day: 'numeric', month: 'short' }) : seenAny ? 'Today' : ''}</span></div>
+      <p class="today"><b class="num">${pc.today}</b><span>${pc.off ? 'answered today' : pc.today >= goalL ? (D === 0 ? 'answered today' : `today, goal of ${goalL} met`) : `of ${goalL} ${D === 1 ? 'questions tonight' : 'questions today'}`}</span></p>
+      ${pc.off && !seenAny ? '' : `<div class="plot" role="img" aria-label="${seenAny ? 'Questions answered on each of the last 7 days: ' + vals.join(', ') + '. ' : ''}Today ${pc.today}.${pc.off ? '' : ` Goal ${goalL} a day.`}">${line}${bars.join('')}</div>
+      <div class="axis" aria-hidden="true"><span>${seenAny ? fdate(K.addDays(T, -P7), { day: 'numeric', month: 'short' }) : 'Today'}</span>${ahead > show ? `<span>${ahead - show} days not drawn</span>` : ''}<span>${D > 0 && !pc.off ? fdate(e.date, { day: 'numeric', month: 'short' }) : seenAny ? 'Today' : ''}</span></div>`}
       ${note || (say ? `<p class="say">${say}</p>` : '')}${D == null ? `<button class="lnk" data-a="settings" data-v="exam">Add an exam date ${AR}</button>` : ''}</section>`;
   }
   const cw = () => { const w = String(C.chapterWord || ''); return w.length >= 4 ? w : 'Chapter'; }, chWord = c => cw() + ' ' + c.n;
+  const restN = () => C.chapters.length - K.chOn().length;
+  const restLine = () => restN() ? `<p class="rest">${pl(restN(), cw().toLowerCase())} not on this exam. <button type="button" class="lnk" data-a="settings" data-v="scope">Change</button></p>` : '';
   function mapPanel() {
     const cur = K.current(); let n = 0;
     return `<section class="cmap" aria-labelledby="mpT"><header><h2 id="mpT" class="hi">${I('stack', 'warm')}Where you stand</h2><div class="legend"><span><i class="so"></i>Solid</span><span><i class="go"></i>Started</span><span><i class="we"></i>Needs work</span><span><i></i>Not seen</span></div></header>
-      ${C.chapters.map(c => { const ss = K.SECS.filter(s => s.ch === c.id), off = !K.inScope(c.id); if (!ss.length) return ''; const t = ss.reduce((a, s) => { const x = K.secStat(s); return [a[0] + x.done, a[1] + x.n]; }, [0, 0]);
-      return `<div class="crow ${off ? 'off' : ''}"><p class="cn"><i>${esc(c.n)}</i><span>${esc(c.short || c.title)}</span></p><div class="cells">${ss.map(s => { const x = K.secStat(s); return `<a class="cell ${x.st} ${cur === s ? 'here' : ''}" href="#/read/${s.id}" data-sec="${s.id}" style="--w:${Math.max(6, Math.sqrt(x.n) * 4).toFixed(1)};--p:${x.n ? Math.max(x.done ? 6 : 0, pct(x.done / x.n)) : x.br ? 100 : 0}%;--n:${n++}" aria-label="${K.no(s)} ${esc(K.strip(s.title))}, ${K.STAT[x.st].toLowerCase()}, ${x.done} of ${x.n} questions answered"></a>`; }).join('')}</div><span class="pc num">${off ? 'Not on exam' : t[0] ? pct(t[0] / t[1]) + '% seen' : 'Not started'}</span></div>`; }).join('')}</section>`;
+      ${K.chOn().map(c => { const ss = K.SECS.filter(s => s.ch === c.id), off = false; if (!ss.length) return ''; const t = ss.reduce((a, s) => { const x = K.secStat(s); return [a[0] + x.done, a[1] + x.n]; }, [0, 0]);
+      return `<div class="crow ${off ? 'off' : ''}"><p class="cn"><i>${esc(c.n)}</i><span>${esc(c.short || c.title)}</span></p><div class="cells">${ss.map(s => { const x = K.secStat(s); return `<a class="cell ${x.st} ${cur === s ? 'here' : ''}" href="#/read/${s.id}" data-sec="${s.id}" style="--w:${Math.max(6, Math.sqrt(x.n) * 4).toFixed(1)};--p:${x.n ? Math.max(x.done ? 6 : 0, pct(x.done / x.n)) : x.br ? 100 : 0}%;--n:${n++}" aria-label="${K.no(s)} ${esc(K.strip(s.title))}, ${K.STAT[x.st].toLowerCase()}, ${x.done} of ${x.n} questions answered"></a>`; }).join('')}</div><span class="pc num">${off ? 'Not on exam' : t[0] ? pct(t[0] / t[1]) + '% seen' : 'Not started'}</span></div>`; }).join('')}${restLine()}</section>`;
   }
   const names = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
   function colophon() { const c = C.credits; if (!c && C.attribution === false) return ''; const l = c && c.lecturer, w = c && c.contributors || []; return `<footer class="colophon"><p>${l ? 'From ' + esc(l.name) + '’s lectures' : ''}${w.length ? (l ? ', with notes by ' : 'Notes by ') + esc(names(w.map(x => x.name))) : ''}${l || w.length ? '.' : ''}</p>${C.attribution === false ? '' : `<a class="lnk" href="https://github.com/ananas-wonders/revision-kit" target="_blank" rel="noopener">Built with Revision Kit ${AR}</a>`}</footer>`; }
@@ -334,30 +420,32 @@
   /* ───────── sections ───────── */
   const stt = (x, words) => `<span class="stt ${x.st}">${x.st === 'new' ? '<i class="o"></i>' : I({ solid: 'check-circle', weak: 'warning', going: 'circle-half' }[x.st])}${words ? K.STAT[x.st] : `<span class="sr">${K.STAT[x.st]}</span>`}</span>`;
   let secF = 'all';
+  let restOpen = false;
   VIEWS.sections = () => {
-    const cur = K.current(), all = K.SECS, cnt = k => all.filter(s => k === 'all' || (k === 'open' ? ['new', 'going'].includes(K.secStat(s).st) : K.secStat(s).st === k)).length, max = Math.max(1, ...all.map(s => K.secStat(s).n));
+    const cur = K.current(), all = K.mine(), cnt = k => all.filter(s => k === 'all' || (k === 'open' ? ['new', 'going'].includes(K.secStat(s).st) : K.secStat(s).st === k)).length, max = Math.max(1, ...all.map(s => K.secStat(s).n));
     if (secF !== 'all' && !cnt(secF)) secF = 'all';
     const list = all.filter(s => secF === 'all' || (secF === 'open' ? ['new', 'going'].includes(K.secStat(s).st) : K.secStat(s).st === secF));
     const tabs = [['all', 'All', all.length], ['open', 'To do', cnt('open')], ['weak', 'Needs work', cnt('weak')], ['solid', 'Solid', cnt('solid')]].filter(t => t[0] === 'all' || t[2]);
-    main.innerHTML = `<div class="page">${head('Sections', { right: tabs.length > 2 ? seg('secf', 'secf', tabs, secF, { label: 'Show', cls: 'scr' }) : '' })}
-      <div class="sheet led st">${C.chapters.map(c => { const ss = list.filter(s => s.ch === c.id); if (!ss.length) return ''; const cs = all.filter(s => s.ch === c.id), t = cs.reduce((a, s) => { const x = K.secStat(s); return [a[0] + x.done, a[1] + x.n]; }, [0, 0]);
+    const ledger = (chs, list, all) => `<div class="sheet led st">${chs.map(c => { const ss = list.filter(s => s.ch === c.id); if (!ss.length) return ''; const cs = all.filter(s => s.ch === c.id), t = cs.reduce((a, s) => { const x = K.secStat(s); return [a[0] + x.done, a[1] + x.n]; }, [0, 0]);
       return `<div class="chap"><div class="stick"><p class="cw">${esc(chWord(c))}</p><h2>${esc(c.title)}</h2><p class="meta num">${K.inScope(c.id) ? `${nf(t[0])} of ${nf(t[1])} questions seen` : 'Not on this exam'}</p><div class="meter" style="--p:${t[1] ? pct(t[0] / t[1]) : 0}%"><i></i></div></div></div>
-        <div class="rows">${ss.map(s => { const x = K.secStat(s); return `<a class="srow ${cur === s ? 'here' : ''}" href="#/read/${s.id}" style="color:inherit;text-decoration:none"><span class="no num">${K.no(s)}</span><span class="nm">${esc(s.title)}</span>${stt(x, 1)}<span class="wtw" aria-hidden="true"><span class="wt ${x.st}" style="display:block;--w:${Math.max(12, Math.sqrt(x.n / max) * 100).toFixed(0)}%;--p:${x.n ? pct(x.done / x.n) : 0}%"><i></i></span></span><span class="ct num">${x.n ? `${x.done} of ${x.n}` : 'Read only'}</span></a>`; }).join('')}</div>`; }).join('')}</div></div>`;
+        <div class="rows">${ss.map(s => { const x = K.secStat(s); return `<a class="srow ${cur === s ? 'here' : ''}" href="#/read/${s.id}" style="color:inherit;text-decoration:none"><span class="no num">${K.no(s)}</span><span class="nm">${esc(s.title)}</span>${stt(x, 1)}<span class="wtw" aria-hidden="true"><span class="wt ${x.st}" style="display:block;--w:${Math.max(12, Math.sqrt(x.n / max) * 100).toFixed(0)}%;--p:${x.n ? pct(x.done / x.n) : 0}%"><i></i></span></span><span class="ct num">${x.n ? `${x.done} of ${x.n}` : 'Read only'}</span></a>`; }).join('')}</div>`; }).join('')}</div>`;
+    main.innerHTML = `<div class="page">${head('Sections', { right: tabs.length > 2 ? seg('secf', 'secf', tabs, secF, { label: 'Show', cls: 'scr' }) : '' })}
+      ${ledger(K.chOn(), list, all)}${restN() ? `<details class="restd" ${restOpen ? 'open' : ''}><summary><span><b>Not on this exam</b><span class="num">${pl(restN(), cw().toLowerCase())}, ${pl(K.others().length, 'section')}</span></span></summary>${ledger(C.chapters.filter(c => !K.inScope(c.id)), K.others(), K.others())}<p class="rest">You can still read these. <button type="button" class="lnk" data-a="settings" data-v="scope">Put them back on the exam</button></p></details>` : ''}</div>`;
   };
 
   /* ───────── reading ───────── */
   let RD = null;
   function tocSync() {
     const t = $('#toc'), on = R.view === 'read', wide = innerWidth >= 1080; if (!on) { t.classList.remove('on'); body.classList.remove('toc-on'); $('#tscrim').classList.remove('on'); return; }
-    const cur = R.a[0]; t.innerHTML = `<header><span>Contents</span><button class="ic" data-a="toc" aria-label="Hide contents">${I('sidebar-simple')}</button></header><ol>${C.chapters.map(c => `<li class="ct">${esc(c.n)}. ${esc(c.short || c.title)}</li>` + K.SECS.filter(s => s.ch === c.id).map(s => `<li><button type="button" data-a="go" data-v="#/read/${s.id}" ${s.id === cur ? 'aria-current="page"' : ''}><span class="no num">${K.no(s)}</span><span>${esc(s.title)}</span>${stt(K.secStat(s))}</button></li>`).join('')).join('')}</ol>`;
-    setToc(wide && U().toc !== false, true); const a = $('[aria-current]', t); if (a) { const o = $('ol', t); o.scrollTop = a.offsetTop - o.clientHeight / 2; }
+    const cur = R.a[0], tocCh = c => `<li class="ct">${esc(c.n)}. ${esc(c.short || c.title)}</li>` + K.SECS.filter(s => s.ch === c.id).map(s => `<li><button type="button" data-a="go" data-v="#/read/${s.id}" ${s.id === cur ? 'aria-current="page"' : ''}><span class="no num">${K.no(s)}</span><span>${esc(s.title)}</span>${stt(K.secStat(s))}</button></li>`).join(''); t.innerHTML = `<header><span>Contents</span><button class="ic" data-a="toc" aria-label="Hide contents">${I('sidebar-simple')}</button></header><div class="tocs"><ol>${K.chOn().map(tocCh).join('')}</ol>${restN() ? `<details class="restd" ${K.inScope((K.findSec(cur) || {}).ch) ? '' : 'open'}><summary><span><b>Not on this exam</b></span></summary><ol>${C.chapters.filter(c => !K.inScope(c.id)).map(tocCh).join('')}</ol></details>` : ''}</div>`;
+    setToc(wide && U().toc !== false, true); const a = $('[aria-current]', t); if (a) { const o = $('.tocs', t); o.scrollTop = a.offsetTop - o.clientHeight / 2; }
   }
   function setToc(on, quiet) { const wide = innerWidth >= 1080; $('#toc').classList.toggle('on', on); $('#toc').inert = !on; body.classList.toggle('toc-on', on && wide); $('#tscrim').classList.toggle('on', on && !wide); if (wide && !quiet) { U().toc = on; save(); } const b = $('.rtop [data-a=toc]'); if (b) { b.setAttribute('aria-expanded', on); b.hidden = on && wide; } if (!quiet && on) { const c = $('#toc [aria-current]'); if (c) c.focus({ preventScroll: true }); } }
   VIEWS.read = (id, beat) => {
     const s = K.findSec(id); if (!s) { main.innerHTML = `<div class="page"><div class="empty"><h2>That section isn’t in this course</h2><p>It may have been renamed or merged when the notes were updated.</p><div class="acts"><a class="btn pri" href="#/sections">See all sections</a></div></div></div>`; return; }
-    { const u = U(); if (!K.inScope(s.ch) && !u.off) u.off = []; u.lastSec = s.id; K.touch(); } const i = K.SECS.indexOf(s), html = K.noteFor(s.id), cards = K.cBySec[s.id] || [], n = (K.qBySec[s.id] || []).length;
+    { const u = U(); if (!K.inScope(s.ch) && !u.off) u.off = []; u.lastSec = s.id; K.touch(); } const run = K.inScope(s.ch) ? K.mine() : K.SECS, i = run.indexOf(s), html = K.noteFor(s.id), cards = K.cBySec[s.id] || [], n = (K.qBySec[s.id] || []).length;
     main.innerHTML = `<div class="rd"><div class="rtop"><button class="ic" data-a="toc" aria-label="Show contents" aria-expanded="false" aria-controls="toc">${I('sidebar-simple')}</button><p class="nm"><span class="num">${K.no(s)}</span> ${esc(s.title)}</p><span class="left"></span>
-        ${i ? `<a class="ic" href="#/read/${K.SECS[i - 1].id}" aria-label="Previous section, ${esc(K.SECS[i - 1].title)}">${I('caret-left', 'plain')}</a>` : ''}${K.SECS[i + 1] ? `<a class="ic" href="#/read/${K.SECS[i + 1].id}" aria-label="Next section, ${esc(K.SECS[i + 1].title)}">${I('caret-right', 'plain')}</a>` : ''}<i class="prog"></i></div>
+        ${i ? `<a class="ic" href="#/read/${run[i - 1].id}" aria-label="Previous section, ${esc(run[i - 1].title)}">${I('caret-left', 'plain')}</a>` : ''}${run[i + 1] ? `<a class="ic" href="#/read/${run[i + 1].id}" aria-label="Next section, ${esc(run[i + 1].title)}">${I('caret-right', 'plain')}</a>` : ''}<i class="prog"></i></div>
       <article class="art"><p class="sub num">${K.no(s)}</p><h1 tabindex="-1">${s.title}</h1><div class="notes">${html || `<p class="lede">${s.lede || ''}</p><div class="empty"><h2>No notes for this section yet</h2><p>${n ? 'You can still practise its questions.' : 'Nothing has been added here so far.'}</p></div>`}</div>
         ${cards.length ? `<section class="inkeep"><h2>${I('cards', 'warm')}Cards to keep<span class="n"></span></h2><div class="deck" data-deck="keep"></div></section>` : ''}<section class="endz" id="endz"></section></article>
       <aside class="side"><section class="onpage" ${s.beats.length ? '' : 'hidden'}><h2>${I('list-bullets', 'warm')}On this page<span class="n num"></span></h2><ol>${s.beats.map(b => `<li data-b="${b.id}"><a href="#/read/${s.id}/${b.id}" data-a="beat" data-v="${b.id}">${esc(K.strip(b.title))}</a></li>`).join('')}</ol></section>${cards.length ? `<section><h2>${I('cards', 'warm')}Cards to keep<span class="n"></span></h2><div class="deck" data-deck="keep"></div></section>` : ''}</aside></div>`;
@@ -365,10 +453,11 @@
     $$('.qcheck', main).forEach(e => { const q = K.Q[e.dataset.q], c = 'c:' + q.id; e.className = 'q'; e.dataset.ctx = c; if (!X[c]) X[c] = { q, r: {}, mode: 'check' }; paintQ(c); });
     if (core.Figs && core.Figs.decorate) { try { core.Figs.decorate($('.notes', main)); } catch (e) {} } $$('.fig-exp', main).forEach(b => b.remove());
     dress(main);
-    $$('figure.fig', main).forEach(f => { const b = document.createElement('button'); b.className = 'ic zoom'; b.dataset.a = 'zoom'; b.setAttribute('aria-label', 'Enlarge figure'); b.innerHTML = I('arrows-out-simple', 'plain'); f.append(b); });
+    zooms();
     if (cards.length) deck('keep', cards.map(c => c.id)); endPanel(); readScroll(true);
     if (beat && document.getElementById(beat)) { const el = document.getElementById(beat); requestAnimationFrame(() => { scrollTo(0, el.getBoundingClientRect().top + scrollY - 88); el.classList.add('flash'); }); return true; }
   };
+  function zooms() { $$('figure.fig', main).forEach(f => { const b = document.createElement('button'); b.className = 'ic zoom'; b.dataset.a = 'zoom'; b.setAttribute('aria-label', 'Enlarge figure'); b.innerHTML = I('arrows-out-simple', 'plain'); f.append(b); }); }
   function dress(r) { $$('.callout>.lbl', r).forEach(l => { if (!$('svg', l)) l.insertAdjacentHTML('afterbegin', I(l.parentNode.matches('.trap') ? 'warning' : l.parentNode.matches('.tip') ? 'lightbulb' : 'info')); }); }
   function readScroll(first) {
     if (R.view !== 'read' || !RD) return; const { s, beats } = RD, end = $('#endz'); if (!end) return;
@@ -383,7 +472,7 @@
   }
   let rq; addEventListener('scroll', () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; readScroll(); }); }, { passive: true });
   function endPanel() {
-    const e = $('#endz'); if (!e || !RD) return; const s = RD.s, ck = K.checksOf(s), left = ck.length - K.checksDone(s), x = K.secStat(s), nx = K.SECS[K.SECS.indexOf(s) + 1], ready = !left && K.wasRead(s), n = x.n, un = s.beats.length ? s.beats.length - x.br : 0;
+    const e = $('#endz'); if (!e || !RD) return; const s = RD.s, ck = K.checksOf(s), left = ck.length - K.checksDone(s), x = K.secStat(s), run = K.inScope(s.ch) ? K.mine() : K.SECS, nx = run[run.indexOf(s) + 1], ready = !left && K.wasRead(s), n = x.n, un = s.beats.length ? s.beats.length - x.br : 0;
     e.innerHTML = `<div class="t"><h2>${ready ? 'Section done' : 'Before you move on'}</h2><p>${ready ? (x.st === 'weak' ? `You’re at ${pct(x.acc)}% here. A short set now would fix that.` : x.done < x.n ? `${pl(x.n - x.done, 'question')} here you haven’t tried yet.` : 'You’ve also answered every question in it.') : [un ? pl(un, 'part') + ' to read' : '', left ? pl(left, 'check') + ' to answer' : ''].filter(Boolean).join(' and ') + (un || left ? '.' : 'Read to the end to finish it.')}</p><div class="row">${nx ? `<a class="btn ${ready && x.st !== 'weak' ? 'pri' : ''}" href="#/read/${nx.id}">Next: ${esc(K.strip(nx.title))}${AR}</a>` : !K.QS.length ? '' : `<a class="btn ${ready ? 'pri' : ''}" href="#/practise">That was the last section. Practise${AR}</a>`}${n ? `<a class="btn ${ready && x.st === 'weak' && nx ? 'pri' : ''}" href="#/run/sec-${s.id}/${Math.min(20, n)}">Practise ${n > 20 ? '20 of ' + n : 'all ' + n}</a>` : ''}${left && !ready ? `<button class="btn bare" data-a="nextcheck">Go to the next check</button>` : ''}</div></div>`;
   }
 
@@ -396,7 +485,7 @@
       const n = el.previousElementSibling && $('.n', el.previousElementSibling); if (n) n.textContent = `${known} of ${d.ids.length} known`;
       if (d.all || d.i >= d.ids.length) { const again = d.ids.filter(id => !K.cardOK(id)).length; el.innerHTML = `<div class="deckend"><b>${again ? pl(again, 'card') + ' to see again' : 'You know all ' + d.ids.length}</b><p>${again ? 'They come back until you know them.' : 'Go through them once more before the exam.'}</p><button class="btn" data-a="dagain" data-k="${k}">${again ? 'Go again' : 'Go through them again'}</button></div>`; return; }
       const c = K.CARD[d.ids[d.i]], r = P().cards[c.id];
-      el.innerHTML = `<button type="button" class="flip" data-a="flip" data-k="${k}" aria-pressed="false"><span class="fi"><span class="face"><span class="k"><span>${KIND[c.kind] || 'Card'}</span>${c.sec && k !== 'keep' ? `<span class="num">${K.no(c.sec)}</span>` : ''}</span><span class="x1">${c.front}</span><span class="k">Tap to turn over</span></span><span class="face bk" aria-hidden="true"><span class="k"><span>${esc(K.strip(c.front))}</span></span><span class="x1">${c.back}</span></span></span></button>
+      el.innerHTML = `<button type="button" class="flip" data-a="flip" data-k="${k}" aria-pressed="false"><span class="fi"><span class="face"><span class="k"><span>${KIND[c.kind] || 'Card'}</span>${c.sec && k !== 'keep' ? `<span class="num">${K.no(c.sec)}</span>` : ''}</span><span class="x1">${c.front}</span><span class="k">Tap to turn over</span></span><span class="face bk" aria-hidden="true"><span class="k"><span>${esc(K.strip(c.front))}</span></span><span class="x1">${c.kind === 'formula' && looksMath(c.back) ? math(c.back) : c.back}</span></span></span></button>
         <div class="rate"><button class="btn" data-a="rate" data-k="${k}" data-v="0">Not yet</button><button class="btn" data-a="rate" data-k="${k}" data-v="1">Knew it</button></div>
         <div class="dnav"><button class="ic" data-a="dstep" data-k="${k}" data-v="-1" aria-label="Previous card" ${d.i ? '' : 'disabled style="visibility:hidden"'}>${I('caret-left', 'plain')}</button><span class="num">${d.i + 1} of ${d.ids.length}${r && r.t ? (r.k ? ', known' : ', not yet') : ''}</span><button class="ic" data-a="dstep" data-k="${k}" data-v="1" aria-label="Next card">${I('caret-right', 'plain')}</button></div>`;
       if (dir && !calm()) $('.flip', el).animate([{ opacity: 0, transform: `translateX(${dir * 26}px)` }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' });
@@ -410,7 +499,7 @@
     main.innerHTML = `<div class="page">${head('Flashcards')}<div class="bar2">${seg('cardf', 'cardf', [['todo', 'Still learning', todo.length], ['all', 'All', all.length]], cardF, { label: 'Which cards' })}${chSelect(cardCh, 'cardch')}</div>${list.length ? `<div class="big"><div class="deck" data-deck="cards"></div><p class="keys"><span><kbd>Space</kbd>turn over</span><span><kbd>1</kbd>not yet</span><span><kbd>2</kbd>knew it</span></p></div>` : `<div class="empty"><h2>${all.length ? 'You know every card here' : 'No cards in this chapter'}</h2><p>${all.length ? 'Switch to All to go through them again.' : 'Choose another chapter.'}</p></div>`}</div>`;
     if (list.length) { deck('cards', list.map(c => c.id)); if (cardF === 'all') { DK.cards.i = 0; DK.cards.all = false; paintDeck('cards'); } }
   };
-  const chSelect = (v, id) => C.chapters.length > 1 ? `<select data-s="${id}" aria-label="Chapter"><option value="">All ${esc(cw().toLowerCase())}s</option>${C.chapters.map(c => `<option value="${c.id}" ${c.id === v ? 'selected' : ''}>${esc(c.n)}. ${esc(c.short || c.title)}</option>`).join('')}</select>` : '';
+  const chSelect = (v, id) => K.chOn().length > 1 ? `<select data-s="${id}" aria-label="Chapter"><option value="">All ${esc(cw().toLowerCase())}s</option>${K.chOn().map(c => `<option value="${c.id}" ${c.id === v ? 'selected' : ''}>${esc(c.n)}. ${esc(c.short || c.title)}</option>`).join('')}</select>` : '';
 
   /* ───────── questions ───────── */
   const X = {}; const L = 'ABCDEFGHIJ';
@@ -448,7 +537,7 @@
     h += `<div class="sc"><span>${srcLine(q)}${q.whyBy === 'ai' ? '. Explanation written by AI' : ''}</span>${b && mode !== 'check' ? `<a class="lnk" href="#/read/${K.so(q)}/${q.beat}">Reread “${esc(K.strip(b.title))}”</a>` : ''}</div>`;
     return h + (next ? `<div class="acts main">${next}</div>` : '') + '</div>';
   }
-  function paintQ(ctx, focus) { if (!X[ctx]) return; $$(`[data-ctx="${ctx}"]`).forEach(el => { const k = focus || (el.contains(document.activeElement) && document.activeElement.dataset.k); el.innerHTML = qHTML(ctx); if (k) { const f = $(`[data-k="${k}"]`, el) || $('[data-k=nx],[data-k=rt]', el); if (f) f.focus({ preventScroll: true }); } }); }
+  function paintQ(ctx, focus) { if (!X[ctx]) return; if (X[ctx].mode === 'desk') { paintDesk(ctx); const f = focus && $(`#dskb [data-k="${focus}"]`); if (f) f.focus({ preventScroll: true }); return; } $$(`[data-ctx="${ctx}"]`).forEach(el => { const k = focus || (el.contains(document.activeElement) && document.activeElement.dataset.k); el.innerHTML = qHTML(ctx); if (k) { const f = $(`[data-k="${k}"]`, el) || $('[data-k=nx],[data-k=rt]', el); if (f) f.focus({ preventScroll: true }); } }); }
   const ctxOf = el => { const e = el.closest('[data-ctx]'); return e && e.dataset.ctx; };
   function checkQ(ctx) {
     const x = X[ctx], { q, r } = x, el = $(`[data-ctx="${ctx}"]`); if (r.done) return;
@@ -469,9 +558,10 @@
   const blankA = q => Array(q.type === 'num' ? q.parts.length : q.type === 'cloze' ? q.a.length : q.pairs.length).fill(q.type === 'match' ? null : '');
 
   /* ───────── practise hub ───────── */
+  const onExam = l => { const a = l.filter(x => !x.ch || !K.CH[x.ch] || K.inScope(x.ch)); return a.length ? a : l; };
   const tools = () => { const t = {
-    cards: () => { const n = K.CARDS.filter(c => K.inScope(c.ch) && !K.cardOK(c.id)).length; return n ? `${n} of ${K.CARDS.length} still to learn` : `All ${K.CARDS.length} known`; },
-    papers: () => pl(C.papers.items.length, 'full paper') + ', timed or untimed', written: () => pl(C.essay.prompts.length, 'prompt') + ' with a marking guide', methods: () => pl(C.frameworks.items.length, 'step-by-step page') };
+    cards: () => { const l = K.cardsOn(), n = l.filter(c => !K.cardOK(c.id)).length; return n ? `${n} of ${l.length} still to learn` : `All ${l.length} known`; },
+    papers: () => pl(C.papers.items.length, 'full paper') + ', timed or untimed', written: () => pl(onExam(C.essay.prompts).length, 'question') + ' with a marking guide', methods: () => pl(onExam(C.frameworks.items).length, 'step-by-step page') };
     return MODS.filter(m => t[m[0]]).map(m => ['#/' + m[0], m[2], m[1], t[m[0]]()]); };
   const MK = { n: null, t: 'auto' };
   const mockPool = () => { const cfg = Object.assign({}, core.Mock.cfg()); return core.Mock.pool(cfg); }, mockMins = n => { const p = mockPool(); return p.length ? Math.max(5, Math.round(core.Mock.autoMinutes(p) / p.length * n)) : 0; };
@@ -517,10 +607,10 @@
   function bySec(ids, f) { const m = {}; ids.forEach(id => { const q = K.Q[id], k = K.so(q) || q.ch; (m[k] = m[k] || [0, 0]); m[k][1]++; m[k][0] += f(id); }); return Object.entries(m).map(([k, v]) => ({ k, t: K.SEC[k] ? (K.SEC[k].virtual ? '' : K.no(k) + ' ') + K.strip(K.SEC[k].title) : K.strip((K.CH[k] || {}).title), g: v[0], n: v[1], sec: !!K.SEC[k] })).sort((a, b) => a.g / a.n - b.g / b.n || b.n - a.n); }
   const breakdown = l => `<ul class="brk">${l.map(x => `<li><span>${x.sec ? `<a href="#/read/${x.k}" style="color:inherit">${esc(x.t)}</a>` : esc(x.t)}</span><span class="meter ${x.g / x.n < .6 ? 'low' : ''}" style="--p:${pct(x.g / x.n)}%"><i></i></span><span class="num">${+x.g.toFixed(1)} of ${x.n}</span></li>`).join('')}</ul>`;
   const reviewList = (ids, rr, t, m) => `<section class="sheet rev"><div><h2>${t}</h2>${ids.map((id, i) => { const q = K.Q[id], r = rr[id] || {}, k = cls(r), c = 'v:' + id; X[c] = { q, r: Object.assign(r, { done: true }), mode: 'review' }; return `<details data-rev="${c}"><summary><span class="${k}">${I(k === 'ok' ? 'check-circle' : k === 'pt' ? 'circle-half' : k === 'no' ? 'x' : 'circle', k === 'no' ? 'plain' : '')}</span><span class="t">${esc(K.strip(q.stem.replace(/\{\{\d+\}\}/g, '…')))}</span><span class="num">${K.so(q) ? K.no(K.so(q)) : ''}</span></summary><div>${exhibit(q)}<div class="q" data-ctx="${c}" style="margin-top:1rem"></div></div></details>`; }).join('')}</div></section>`;
-  document.addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.rev && d.open) paintQ(d.dataset.rev); }, true);
+  document.addEventListener('toggle', e => { const d = e.target; if (d.dataset && 'plan' in d.dataset) { const c = ctxOf(d); if (c) X[c].r.planOpen = d.open; } if (d.matches && d.matches('.page>.restd')) restOpen = d.open; if (d.dataset && d.dataset.rev && d.open) paintQ(d.dataset.rev); }, true);
   function drawDone() {
     body.classList.remove('focus'); const did = RN.ids.filter(id => RN.r[id] && RN.r[id].done && RN.r[id].res != null), ok = did.filter(id => RN.r[id].res === 1 && !RN.r[id].g).length, bad = did.filter(id => RN.r[id].res < 1 || RN.r[id].g), l = bySec(did, id => RN.r[id].res === 1 ? 1 : RN.r[id].res), pc = K.pace();
-    main.innerHTML = `<div class="page st">${head(esc(RN.name), { back: '#/practise' })}<div class="sheet res"><div class="pad"><div class="score"><b class="num">${ok}</b><span>right out of ${did.length}${RN.ids.length > did.length ? `, ${RN.ids.length - did.length} skipped` : ''}</span></div><p style="margin-top:.875rem;max-width:44ch" class="quiet-t">${!did.length ? 'You skipped every question in this set.' : bad.length ? `${pl(bad.length, 'question')} went into your mistakes and will come back.` : 'Nothing to fix in this set.'} ${pc.today >= pc.goal ? `Today’s goal of ${pc.goal} is met.` : `${pc.goal - pc.today} more to reach today’s goal.`}</p><div class="acts">${bad.length ? `<button class="btn pri" data-a="redo">Redo the ${bad.length === 1 ? 'one' : bad.length} you missed</button>` : ''}<a class="btn ${bad.length ? '' : 'pri'}" href="#/run/smart/20" data-a="again">Another 20</a><a class="btn bare" href="#/home">Home</a></div></div><div class="pad"><h2 class="hi bsec">${I('stack', 'warm')}By section</h2>${did.length ? breakdown(l) : '<p class="quiet-t">Nothing to show.</p>'}</div></div>${bad.length ? reviewList(bad, RN.r, 'What you missed') : ''}</div>`;
+    main.innerHTML = `<div class="page st">${head(esc(RN.name), { back: '#/practise' })}<div class="sheet res"><div class="pad"><div class="score"><b class="num">${ok}</b><span>right out of ${did.length}${RN.ids.length > did.length ? `, ${RN.ids.length - did.length} skipped` : ''}</span></div><p style="margin-top:.875rem;max-width:44ch" class="quiet-t">${!did.length ? 'You skipped every question in this set.' : bad.length ? `${pl(bad.length, 'question')} went into your mistakes and will come back.` : 'Nothing to fix in this set.'} ${pc.off ? '' : pc.today >= pc.goal ? `Today’s goal of ${pc.goal} is met.` : `${pc.goal - pc.today} more to reach today’s goal.`}</p><div class="acts">${bad.length ? `<button class="btn pri" data-a="redo">Redo the ${bad.length === 1 ? 'one' : bad.length} you missed</button>` : ''}<a class="btn ${bad.length ? '' : 'pri'}" href="#/run/smart/20" data-a="again">Another 20</a><a class="btn bare" href="#/home">Home</a></div></div><div class="pad"><h2 class="hi bsec">${I('stack', 'warm')}By section</h2>${did.length ? breakdown(l) : '<p class="quiet-t">Nothing to show.</p>'}</div></div>${bad.length ? reviewList(bad, RN.r, 'What you missed') : ''}</div>`;
     scrollTo(0, 0);
   }
 
@@ -556,32 +646,110 @@
   }
 
   /* ───────── formulas and reference ───────── */
-  const cardsOf = k => (C.cards || []).filter(c => (c.kind === 'trap') === (k === 'traps'));
-  const refTabs = () => [C.formulas && C.formulas.items.length && ['formulas', C.formulas.label || 'Formulas'], C.formulas && (C.formulas.symbols || []).length && ['symbols', 'Symbols'], cardsOf('ideas').length && ['ideas', C.cardsLabel || 'Key ideas'], cardsOf('traps').length && ['traps', 'Traps']].filter(Boolean);
+  const cardsOf = k => K.CARDS.filter(c => (c.kind === 'trap') === (k === 'traps') && c.kind !== 'formula');
+  const refTabs = () => [has.formulas && ['formulas', C.formulas.label || 'Formulas'], C.formulas && (C.formulas.symbols || []).length && ['symbols', 'Symbols'], cardsOf('ideas').length && ['ideas', C.cardsLabel || 'Key ideas'], cardsOf('traps').length && ['traps', 'Traps']].filter(Boolean);
   const RF = { q: '', ch: '' }; const secLink = id => (id = id && (K.findSec(id) || {}).id) ? `<a class="sec num" href="#/read/${id}" aria-label="Read section ${K.no(id)}">${K.no(id)}</a>` : '<span></span>';
   VIEWS.formulas = (tab, key) => {
-    const T = refTabs(); if (!T.length) { main.innerHTML = `<div class="page">${head('Reference')}<div class="empty"><h2>Nothing here yet</h2><p>This course has no formulas or key ideas.</p></div></div>`; return; } if (!T.some(t => t[0] === tab)) tab = T[0][0]; R.tab = tab; if (key) { RF.q = ''; RF.ch = ''; }
-    main.innerHTML = `<div class="page">${head('Reference', { right: seg('rtab', 'rtab', T, tab, { tab: 1, label: 'Reference', cls: 'scr' }) })}<div class="bar2"><span class="fil">${I('magnifying-glass')}<input type="search" id="rfq" placeholder="Filter this list" aria-label="Filter this list" value="${esc(RF.q)}"></span>${tab === 'symbols' ? '' : chSelect(RF.ch, 'rfch')}</div><div id="rfl"></div></div>`; paintRef(true);
-    if (key) { const el = document.getElementById('r-' + key); if (el) { requestAnimationFrame(() => { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); }); return true; } }
+    const T = refTabs(); if (!T.length) { main.innerHTML = `<div class="page">${head('Reference')}<div class="empty"><h2>Nothing here yet</h2><p>This course has no formulas or key ideas.</p></div></div>`; return; } if (!T.some(t => t[0] === tab)) tab = T[0][0]; R.tab = tab;
+    if (key) { RF.q = ''; const x = tab === 'formulas' ? C.formulas.items.find(f => f.id === key) : K.CARD[key]; RF.ch = x && x.ch && !K.inScope(x.ch) ? x.ch : ''; } else if (RF.ch && !K.inScope(RF.ch)) RF.ch = '';
+    main.innerHTML = `<div class="page">${head('Reference', { right: seg('rtab', 'rtab', T, tab, { tab: 1, label: 'Reference', cls: 'scr' }) })}<div class="bar2"><span class="fil">${I('magnifying-glass')}<input type="search" id="rfq" placeholder="Filter ${esc(T.find(t => t[0] === tab)[1].toLowerCase())}" aria-label="Filter this list" value="${esc(RF.q)}"></span>${tab === 'symbols' ? '' : chSelect(RF.ch, 'rfch')}</div><div id="rfl"></div></div>`; paintRef();
+    if (key) { const el = document.getElementById('r-' + key); if (el) { const w = el.closest('.restd'), d = $('details', el); if (w) w.open = true; if (d) d.open = true; requestAnimationFrame(() => { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); }); return true; } }
   };
-  function paintRef(st) {
-    const tab = R.tab, find = RF.q.toLowerCase().trim(), hit = t => !find || find.split(/\s+/).every(w => t.toLowerCase().includes(w)), chOK = x => !RF.ch || x.ch === RF.ch; let h = '';
-    if (tab === 'formulas') { const it = C.formulas.items.filter(f => chOK(f) && hit(K.strip([f.name, f.f, f.say, f.when, f.trap].join(' ')))), gs = (C.formulas.groups || [{ id: null, title: '' }]); const cardF = f => `<article class="fcard" id="r-${f.id}"><header><h3>${f.name}</h3>${secLink(f.sec)}</header><div class="formula">${f.f}</div>${f.say ? `<p class="say">${f.say}</p>` : ''}<dl>${f.symbols && f.symbols.length ? `<dt>Where</dt><dd class="sy">${f.symbols.map(s => `<span><b>${s[0]}</b>${s[1]}</span>`).join('')}</dd>` : ''}${f.when ? `<dt>Use it</dt><dd>${f.when}</dd>` : ''}${f.example ? `<dt>Example</dt><dd>${f.example}</dd>` : ''}${f.trap ? `<dt class="t">Trap</dt><dd>${f.trap}</dd>` : ''}</dl></article>`;
-      const rest = it.filter(f => !gs.some(g => g.id === f.group)); h = gs.map(g => { const l = it.filter(f => f.group === g.id); return l.length ? `<section class="grp"><h2>${esc(g.title)}</h2><div class="sheet fgrid">${l.map(cardF).join('')}</div></section>` : ''; }).join('') + (rest.length ? `<section class="grp"><div class="sheet fgrid">${rest.map(cardF).join('')}</div></section>` : ''); }
-    else if (tab === 'symbols') { const it = C.formulas.symbols.map((s, i) => [s, i]).filter(([s]) => hit(K.strip([s.sym, s.name, s.means, s.note].join(' ')))); h = it.length ? `<div class="sheet">${it.map(([s, i]) => `<div class="lrow" id="r-sy${i}"><span class="a" style="font-family:var(--mono);font-weight:500">${s.sym}</span><span class="b">${s.name ? `<b>${esc(s.name)}</b><br>` : ''}${s.means || ''}${s.note ? `<small>${s.note}</small>` : ''}</span><span></span></div>`).join('')}</div>` : ''; }
-    else { const it = cardsOf(tab).filter(c => chOK(c) && hit(K.strip(c.front + ' ' + c.back))); h = C.chapters.map(c => { const l = it.filter(x => x.ch === c.id); return l.length ? `<section class="grp"><h2>${esc(c.title)}</h2><div class="sheet">${l.map(x => `<div class="lrow" id="r-${x.id}"><span class="a">${x.front}</span><span class="b">${x.back}</span>${secLink(x.sec)}</div>`).join('')}</div></section>` : ''; }).join(''); }
-    $('#rfl').innerHTML = h || `<div class="empty"><h2>${find ? `Nothing matches “${esc(RF.q)}”` : 'Nothing for this chapter'}</h2><p>${find && RF.ch ? 'Try all chapters, or a shorter word.' : find ? 'Try a shorter word, or search the whole course.' : 'Choose another chapter.'}</p><div class="acts"><button class="btn" data-a="rfclear">Clear the filter</button>${find ? `<button class="btn bare" data-a="search" data-v="${esc(RF.q)}">Search the course</button>` : ''}</div></div>`;
+  function paintRef() {
+    const tab = R.tab, find = RF.q.toLowerCase().trim(), hit = t => !find || find.split(/\s+/).every(w => t.toLowerCase().includes(w)), chOK = x => RF.ch ? x.ch === RF.ch : !x.ch || !K.CH[x.ch] || K.inScope(x.ch); let h = '';
+    if (tab === 'formulas') {
+      const it = C.formulas.items.filter(f => chOK(f) && hit(K.strip([f.name, f.f, f.say, f.when, f.trap].join(' ')))), gs = C.formulas.groups || [];
+      const card = f => `<article class="fcard" id="r-${f.id}"><header><h3>${f.name}</h3>${secLink(f.sec)}</header><div class="plate">${math(f.f)}</div>${f.say ? `<p class="say">${f.say}</p>` : ''}${f.symbols && f.symbols.length ? `<ul class="keyr">${f.symbols.map(s => `<li><span class="gl">${math(s[0])}</span><span>${s[1]}</span></li>`).join('')}</ul>` : ''}${f.when || f.example || f.trap ? `<details class="more"><summary>${f.example ? 'Worked example' : 'When to use it'}${f.trap ? ' and the trap' : ''}</summary><div>${f.when ? `<p><b class="hi">${I('target', 'warm')}Use it for</b>${f.when}</p>` : ''}${f.example ? `<p><b class="hi">${I('pencil-simple', 'warm')}Example</b>${f.example}</p>` : ''}${f.trap ? `<p class="tr"><b class="hi">${I('warning')}Trap</b>${f.trap}</p>` : ''}</div></details>` : ''}</article>`;
+      const grp = (t, l) => l.length ? `<section class="grp">${t ? `<h2>${esc(t)}</h2>` : ''}<div class="fgrid">${l.map(card).join('')}</div></section>` : '';
+      h = gs.map(g => grp(g.title, it.filter(f => f.group === g.id))).join('') + grp('', it.filter(f => !gs.some(g => g.id === f.group)));
+    } else if (tab === 'symbols') {
+      const it = C.formulas.symbols.map((s, i) => [s, i]).filter(([s]) => hit(K.strip([s.sym, s.name, s.means, s.note].join(' '))));
+      /* symbols carry no chapter, so one counts as on the exam when a formula on the exam uses it */
+      const text = C.formulas.items.filter(f => !f.ch || K.inScope(f.ch)).map(f => K.strip(f.f + ' ' + (f.symbols || []).map(x => x[0]).join(' '))).join(' '), used = s => !restN() || K.strip(s.sym).split(/\s*[,/]\s*/).some(w => w && new RegExp('(^|[^A-Za-z])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^A-Za-z])').test(text));
+      const tile = ([s, i]) => `<div class="gly" id="r-sy${i}"><span class="gbig">${math(s.sym)}</span><div>${s.name ? `<b>${esc(s.name)}</b>` : ''}<p>${s.means || ''}</p>${s.note ? `<p class="nt">${/[=÷×]/.test(s.note) && K.strip(s.note).length < 60 ? math(s.note) : s.note}</p>` : ''}</div></div>`, now1 = find ? it : it.filter(([s]) => used(s)), rest1 = find ? [] : it.filter(([s]) => !used(s));
+      h = it.length ? `${now1.length ? `<div class="glyphs">${now1.map(tile).join('')}</div>` : ''}${rest1.length ? `<details class="restd"><summary><span><b>From other chapters</b><span class="num">${pl(rest1.length, 'symbol')}</span></span></summary><div class="glyphs" style="margin-top:1rem">${rest1.map(tile).join('')}</div></details>` : ''}` : '';
+    } else {
+      const it = cardsOf(tab).filter(c => chOK(c) && hit(K.strip(c.front + ' ' + c.back)));
+      h = C.chapters.map(c => { const l = it.filter(x => x.ch === c.id); return l.length ? `<section class="grp"><h2>${esc(c.title)}</h2><div class="ideas ${tab}">${l.map(x => `<article id="r-${x.id}"><header>${tab === 'traps' ? I('warning') : `<span class="kd">${KIND[x.kind] || 'Idea'}</span>`}${secLink(x.sec)}</header><h3>${x.front}</h3><p>${x.back}</p></article>`).join('')}</div></section>` : ''; }).join('');
+    }
+    $('#rfl').innerHTML = h ? h + (tab !== 'symbols' && !RF.ch ? restLine() : '') : `<div class="empty"><h2>${find ? `Nothing matches “${esc(RF.q)}”` : 'Nothing for this chapter'}</h2><p>${find && RF.ch ? 'Try all chapters, or a shorter word.' : find ? 'Try a shorter word, or search the whole course.' : 'Choose another chapter.'}</p><div class="acts"><button class="btn" data-a="rfclear">Clear the filter</button>${find ? `<button class="btn bare" data-a="search" data-v="${esc(RF.q)}">Search the course</button>` : ''}</div></div>`;
   }
 
-  /* ───────── papers, methods, written ───────── */
+  /* ───────── papers ───────── */
   VIEWS.papers = () => { const p = C.papers; if (!p) return go('#/practise'); const g = [...new Set(p.items.map(x => x.group || ''))]; main.innerHTML = `<div class="page">${head(esc(p.label || 'Past papers'))}${p.intro ? `<p class="quiet-t" style="max-width:66ch;margin:-.5rem 0 1.5rem">${p.intro}</p>` : ''}${g.map(n => `<section class="grp">${n && g.length > 1 ? `<h2>${esc(n)}</h2>` : ''}<div class="sheet">${p.items.map((x, i) => [x, i]).filter(([x]) => (x.group || '') === n).map(([x, i]) => { const qs = x.qs.filter(id => K.Q[id]), d = qs.filter(id => K.rec(id)).length, w = qs.filter(id => K.written(K.Q[id])).length; return `<div class="prow"><div><h3>${esc(x.title)}</h3>${x.note ? `<p>${x.note}</p>` : ''}<div class="fx num"><span>${I('list-bullets')}${pl(qs.length, 'part')}${w ? `, ${w} written` : ''}</span><span>${I('timer')}${x.minutes || core.Mock.autoMinutes(qs.map(id => K.Q[id]))} min</span>${d ? `<span>${I('circle-half')}${d} done before</span>` : ''}</div></div><div class="bt"><button class="btn" data-a="paper" data-v="${i}" data-m="1">Sit it timed</button><button class="btn bare" data-a="paper" data-v="${i}">Work through it</button></div></div>`; }).join('')}</div></section>`).join('')}</div>`; };
-  VIEWS.methods = id => { const f = C.frameworks; if (!f) return go('#/practise'); const it = f.items.find(x => x.id === id) || f.items[0], i = f.items.indexOf(it), nx = f.items[i + 1]; const groups = C.chapters.map(c => [c, f.items.filter(x => x.ch === c.id)]).filter(g => g[1].length).concat(f.items.some(x => !K.CH[x.ch]) ? [[null, f.items.filter(x => !K.CH[x.ch])]] : []);
-    main.innerHTML = `<div class="page">${head(esc(f.label || 'Methods'))}<select class="pickm" data-s="method" aria-label="Choose a method" style="margin-bottom:1rem">${groups.map(([c, l]) => `<optgroup label="${c ? esc(c.title) : 'Other'}">${l.map(x => `<option value="${x.id}" ${x === it ? 'selected' : ''}>${esc(K.strip(x.title))}</option>`).join('')}</optgroup>`).join('')}</select><div class="split"><nav class="pick" aria-label="Methods">${groups.map(([c, l]) => `<h3>${c ? esc(c.n + '. ' + (c.short || c.title)) : 'Other'}</h3>${l.map(x => `<button data-a="go" data-v="#/methods/${x.id}" ${x === it ? 'aria-current="page"' : ''}>${x.title}</button>`).join('')}`).join('')}</nav><article class="doc"><h2>${it.title}</h2><div class="notes">${it.summary ? `<p class="lede">${it.summary}</p>` : ''}${it.cue ? `<div class="callout tip"><span class="lbl">Use it when the question says</span>${it.cue}</div>` : ''}${K.clean(it.body)}</div>${nx ? `<p style="margin-top:2rem"><a class="btn" href="#/methods/${nx.id}">Next: ${K.strip(nx.title)}${AR}</a></p>` : ''}</article></div></div>`; dress(main); const a = $('.pick [aria-current]'); if (a) a.parentNode.scrollTop = a.offsetTop - 120; };
-  VIEWS.written = (tab, id) => { const e = C.essay; if (!e) return go('#/practise'); tab = tab === 'guide' ? 'guide' : 'prompts'; if (!has.written) return go('#/practise'); const list = (t, l) => l && l.length ? `<section><h2>${t}</h2><ol>${l.map(x => `<li><b>${x.t || x.verb || x.level}</b>${x.d || x.means ? `<span>${x.d || x.means}${x.how ? ' ' + x.how : ''}</span>` : ''}</li>`).join('')}</ol></section>` : ''; const it = e.prompts.find(p => p.id === id) || e.prompts[0]; let h;
-    if (tab === 'guide') h = `<div class="play">${list('Before you write', e.blueprint)}${list('What the verb wants', e.verbs)}${list('In the exam', e.routine)}${list('Mistakes that cost marks', e.mistakes)}${list('How it is marked', e.rubric)}</div>`;
-    else { const c = 'p:' + it.id, i = e.prompts.indexOf(it), nx = e.prompts[i + 1]; X[c] = { q: { id: it.id, type: 'essay', stem: it.prompt, plan: it.plan, model: it.model || (it.plan ? `<p>${it.plan}</p>` : ''), points: it.points, minutes: it.minutes || e.minutes, ref: it.ref, origin: it.origin }, r: (U().wr || {})[it.id] || {}, mode: 'check' };
-      h = `<select class="pickm" data-s="prompt" aria-label="Choose a prompt" style="margin-bottom:1rem">${e.prompts.map((p, j) => `<option value="${p.id}" ${p === it ? 'selected' : ''}>${j + 1}. ${esc(K.strip(p.prompt).slice(0, 70))}</option>`).join('')}</select><div class="split"><nav class="pick" aria-label="Prompts">${e.prompts.map((p, j) => { const s = K.strip(p.prompt), d = ((U().wr || {})[p.id] || {}); return `<button data-a="go" data-v="#/written/prompts/${p.id}" ${p === it ? 'aria-current="page"' : ''}>${j + 1}. ${esc(s.length > 66 ? s.slice(0, s.lastIndexOf(' ', 66)).replace(/[\s.,:;“(]+$/, '') + '…' : s)}${d.self != null ? '<span class="quiet-t" style="font:400 .8125rem var(--ui)"> marked</span>' : d.a ? '<span class="quiet-t" style="font:400 .8125rem var(--ui)"> draft</span>' : ''}</button>`; }).join('')}</nav><div><div class="qcard"><div class="q" data-ctx="${c}"></div></div>${nx ? `<p style="margin-top:1rem"><a class="lnk" href="#/written/prompts/${nx.id}">Next prompt ${AR}</a></p>` : ''}</div></div>`; }
-    main.innerHTML = `<div class="page">${head(esc(e.label || 'Written answers'), { right: seg('wtab', 'wtab', [['prompts', 'Prompts', e.prompts.length], ['guide', 'How to write it']], tab, { tab: 1, label: 'Written answers' }) })}${h}</div>`; if (tab !== 'guide') paintQ('p:' + it.id); };
+
+  /* ───────── methods: the steps on one side, the worked numbers for each step beside it ───────── */
+  const LBL = [['spot', /^spot it|^when to use/i], ['steps', /^steps|^how to/i], ['eg', /^worked example|^example/i], ['write', /^what to write/i], ['trap', /^trap|^exam trap/i], ['prac', /^practi[sc]e/i]];
+  const looksMath = s => { const t = K.strip(s); return /[=≈]/.test(t) && /[÷×−+/=]/.test(t) && (t.match(/[A-Za-z]{4,}/g) || []).length <= 3 && t.length < 130; };
+  const mline = s => { s = s.trim().replace(/\.(<\/b>)?$/, '$1'); return looksMath(s) ? math(s) : s; };
+  function anatomy(f) {
+    const d = document.createElement('div'); d.innerHTML = f.body || ''; const B = { intro: [] }; let cur = 'intro'; const label = t => (LBL.find(l => l[1].test(t.trim())) || [])[0];
+    const prac = []; (d.innerHTML.replace(/<svg[\s\S]*?<\/svg>/g, '').match(/\b[a-z][\w]*-[\w-]*\d\w*\b/gi) || []).forEach(x => { if (K.Q[x] && !prac.includes(x)) prac.push(x); });
+    [...d.children].forEach(e => {
+      if (/^H[3-6]$/.test(e.tagName)) { const k = label(e.textContent); if (k) { cur = k; B[k] = B[k] || []; return; } }
+      else if (e.tagName === 'P' && e.firstElementChild && e.firstElementChild.tagName === 'B' && e.textContent.trim().startsWith(e.firstElementChild.textContent.trim())) { const k = label(e.firstElementChild.textContent); if (k) { cur = k; B[k] = B[k] || []; e.firstElementChild.remove(); if (!e.textContent.trim()) return; } }
+      else if (e.tagName === 'OL' && (cur === 'spot' || cur === 'intro') && !B.steps) { B.steps = [e]; return; }
+      if (e.tagName === 'FOOTER') { B.src = e.innerHTML; return; }
+      if (e.tagName === 'FIGURE') { (B.figs = B.figs || []).push(e); return; }
+      (B[cur] = B[cur] || []).push(e);
+    });
+    /* "Step 1: …" lines of the example belong beside step 1 */
+    const ol = (B.steps || []).find(e => e.tagName === 'OL'), n = ol ? ol.children.length : 0; B.nums = {}; let from = '';
+    if (n) (B.eg || []).slice().forEach(e => { if (e.tagName !== 'P') return; const L = e.innerHTML.split(/<br\s*\/?>/i), hit = L.filter(x => { const m = /^\s*(?:<b>)?Step\s*(\d+)/i.exec(x); return m && +m[1] <= n; }); if (hit.length < 2) return;
+      let last = 0; const rest = []; L.forEach(x => { const m = /^\s*(?:<b>)?Step\s*(\d+)\s*[:.]?(?:<\/b>)?\s*[:.]?\s*/i.exec(x); if (m && +m[1] <= n) { last = +m[1]; (B.nums[last] = B.nums[last] || []).push(x.slice(m[0].length)); } else if (last) B.nums[last].push(x); else rest.push(x); }); from = rest.join('<br>').trim(); B.eg.splice(B.eg.indexOf(e), 1); });
+    B.from = from; B.ol = ol; B.prac = prac; return B;
+  }
+  const H = l => (l || []).map(e => e.outerHTML).join('');
+  const bullets = l => (l || []).map(e => { if (e.tagName !== 'P' || !/(^|<br\s*\/?>)\s*•/.test(e.innerHTML)) return e.outerHTML; const L = e.innerHTML.split(/<br\s*\/?>/i), o = []; let ul = false; L.forEach(x => { const b = /^\s*•\s*/.exec(x); if (b && !ul) { o.push('<ul>'); ul = true; } if (!b && ul) { o.push('</ul>'); ul = false; } if (x.trim()) o.push(b ? `<li>${x.slice(b[0].length)}</li>` : `<p>${x}</p>`); }); return o.join('') + (ul ? '</ul>' : ''); }).join('');
+  const inline = h => h.replace(/<b>((?:(?!<\/?b>).)*)<\/b>/g, (a, x) => looksMath(x) && !/<br/.test(x) ? `<b class="mi">${math(x)}</b>` : a);
+  function stepHTML(li, nums) {
+    let h = li.innerHTML, m = /^([\s\S]*?):\s*([^:]*=[^:]*)$/.exec(h), f = ''; if (m && looksMath(m[2]) && K.strip(m[1]).length > 8) { h = m[1] + ':'; f = `<div class="plate sm">${mline(m[2])}</div>`; }
+    return `<li><div class="sw1"><p>${inline(h)}</p>${f}</div>${nums ? `<div class="sn">${nums.map(x => `<div>${mline(x)}</div>`).join('')}</div>` : ''}</li>`;
+  }
+  VIEWS.methods = id => {
+    const f = C.frameworks; if (!f) return go('#/practise'); const all = f.items, list = onExam(all), it = all.find(x => x.id === id) || list[0], seq = list.includes(it) ? list : all, i = seq.indexOf(it), nx = seq[i + 1], b = anatomy(it), chs = C.chapters.map(c => [c, list.filter(x => x.ch === c.id)]).filter(g => g[1].length), oth = list.filter(x => !K.CH[x.ch]); if (oth.length) chs.push([null, oth]);
+    const said = K.strip(it.cue || '').match(/“[^”]+”|"[^"]+"/g), paired = Object.keys(b.nums).length > 0, sec = (k, ic, t, h) => h ? `<section class="mbk ${k}"><h3 class="hi">${I(ic, k === 'trap' ? '' : 'warm')}${t}</h3><div class="notes">${K.clean(h)}</div></section>` : '';
+    main.innerHTML = `<div class="page">${head(esc(f.label || 'Methods'))}<select class="pickm" data-s="method" aria-label="Choose a method" style="margin-bottom:1rem">${chs.map(([c, l]) => `<optgroup label="${c ? esc(c.title) : 'Other'}">${l.map(x => `<option value="${x.id}" ${x === it ? 'selected' : ''}>${esc(K.strip(x.title))}</option>`).join('')}</optgroup>`).join('')}</select>
+      <div class="split"><nav class="pick" aria-label="Methods">${chs.map(([c, l]) => `<h3>${c ? esc(c.n + '. ' + (c.short || c.title)) : 'Other'}</h3>${l.map(x => `<button data-a="go" data-v="#/methods/${x.id}" ${x === it ? 'aria-current="page"' : ''}>${x.title}</button>`).join('')}`).join('')}</nav>
+      <article class="doc meth"><h2>${it.title}</h2>${it.summary ? `<p class="lede">${it.summary}</p>` : ''}
+        ${said || it.cue ? `<div class="cues"><span>The question says</span>${said ? said.map(x => `<q>${esc(x.slice(1, -1))}</q>`).join('') : `<span class="c1">${it.cue}</span>`}</div>` : ''}
+        ${b.intro.length ? `<div class="notes">${K.clean(H(b.intro))}</div>` : ''}${b.spot && b.spot.length ? `<details class="try spot"><summary>How to spot it</summary><div class="notes">${K.clean(H(b.spot))}</div></details>` : ''}
+        ${b.ol ? `<section class="msteps ${paired ? 'two' : ''}">${paired ? `<header><h3 class="hi">${I('list-bullets', 'warm')}Steps</h3><div><h3 class="hi">${I('pencil-simple', 'warm')}With numbers</h3>${b.from ? `<p>${b.from}</p>` : ''}</div></header>` : `<h3 class="hi">${I('list-bullets', 'warm')}Steps</h3>`}<ol>${[...b.ol.children].map((li, n) => stepHTML(li, paired ? b.nums[n + 1] || [''] : null)).join('')}</ol>${K.clean(H((b.steps || []).filter(e => e !== b.ol)))}</section>` : sec('steps', 'list-bullets', 'Steps', H(b.steps))}
+        ${b.figs ? `<div class="notes figs">${K.clean(H(b.figs))}</div>` : ''}
+        ${sec('eg', 'pencil-simple', paired ? 'More examples' : 'Worked example', bullets(b.eg))}
+        <div class="mpair">${sec('write', 'note-pencil', 'What to write', bullets(b.write))}${sec('trap', 'warning', 'Trap', H(b.trap).replace(/<span class="lbl">[^<]*\btraps?\b[^<]*<\/span>/gi, ''))}</div>
+        <footer class="mend">${b.prac.length ? `<button class="btn pri" data-a="mprac" data-v="${b.prac.join(' ')}">Practise it, ${pl(b.prac.length, 'question')}${AR}</button>` : ''}${nx ? `<a class="btn" href="#/methods/${nx.id}">Next: ${K.strip(nx.title)}${AR}</a>` : ''}</footer>${b.src ? `<p class="note2">${b.src}</p>` : ''}</article></div></div>`;
+    dress(main); zooms(); const a = $('.pick [aria-current]'); if (a) a.parentNode.scrollTop = a.offsetTop - 120;
+  };
+
+  /* ───────── written answers: a list of questions, then a desk for one ───────── */
+  let WT = null; const wr = id => ((U().wr || {})[id] || {}), words = s => (String(s || '').trim().match(/\S+/g) || []).length;
+  const wState = p => { const d = wr(p.id); return d.self != null ? ['done', { 0: 'Missed it', 0.5: 'Partly there', 1: 'Got it' }[d.self]] : d.a && d.a.trim() ? ['draft', 'Draft, ' + pl(words(d.a), 'word')] : ['', '']; };
+  VIEWS.written = (tab, id) => {
+    const e = C.essay; if (!has.written) return go('#/practise'); clearInterval(WT); const label = esc(e.label || 'Written answers'), list = onExam(e.prompts), it = tab === 'prompts' && id && e.prompts.find(p => p.id === id); if (it) return desk(it, list.includes(it) ? list : e.prompts); tab = tab === 'guide' ? 'guide' : 'prompts'; let h;
+    if (tab === 'guide') {
+      const steps = (t, ic, l) => l && l.length ? `<section class="gd"><h2 class="hi">${I(ic, 'warm')}${t}</h2><ol class="gsteps">${l.map(x => `<li><div><b>${x.t}</b>${x.d ? `<p>${x.d}</p>` : ''}</div></li>`).join('')}</ol></section>` : '';
+      h = `<div class="guide">${steps('Before you write', 'compass', e.blueprint)}${steps('In the exam', 'timer', e.routine)}${e.verbs && e.verbs.length ? `<section class="gd wide"><h2 class="hi">${I('target', 'warm')}What the verb wants</h2><div class="verbs">${e.verbs.map(v => `<div><b>${v.verb}</b><p>${v.means || ''}</p>${v.how ? `<p class="how">${v.how}</p>` : ''}</div>`).join('')}</div></section>` : ''}${e.mistakes && e.mistakes.length ? `<section class="gd wide"><h2 class="hi">${I('warning', 'warm')}Mistakes that cost marks</h2><ul class="miss">${e.mistakes.map(x => `<li>${I('x', 'plain')}<div><b>${x.t}</b>${x.d ? `<p>${x.d}</p>` : ''}</div></li>`).join('')}</ul></section>` : ''}${e.rubric && e.rubric.length ? `<section class="gd wide"><h2 class="hi">${I('check-circle', 'warm')}How it is marked</h2><div class="rubr">${e.rubric.map((x, i) => `<div class="l${i}"><b>${x.level}</b><p>${x.d}</p></div>`).join('')}</div></section>` : ''}</div>`;
+    } else {
+      const g = C.chapters.map(c => [c, list.filter(p => p.ch === c.id)]).filter(x => x[1].length), o = list.filter(p => !K.CH[p.ch]); if (o.length) g.push([null, o]);
+      h = `${e.intro ? `<p class="quiet-t" style="max-width:62ch;margin:-.5rem 0 1.5rem">${e.intro}</p>` : ''}${g.map(([c, l]) => `<section class="grp"><h2>${c ? esc(c.title) : 'Across chapters'}</h2><div class="wgrid">${l.map(p => { const s = wState(p); return `<a class="wq ${s[0]}" href="#/written/prompts/${p.id}"><p>${K.strip(p.prompt)}</p><footer class="num"><span>${I('timer', 'warm')}${p.minutes || e.minutes || 10} min</span>${s[1] ? `<span class="st1">${I(s[0] === 'done' ? 'check-circle' : 'pencil-simple')}${s[1]}</span>` : AR}</footer></a>`; }).join('')}</div></section>`).join('')}`;
+    }
+    main.innerHTML = `<div class="page">${head(label, { right: seg('wtab', 'wtab', [['prompts', 'Questions', list.length], ['guide', 'How to write it']], tab, { tab: 1, label: 'Written answers' }) })}${h}</div>`;
+  };
+  function desk(it, list) {
+    const e = C.essay, c = 'p:' + it.id, i = list.indexOf(it), d = wr(it.id), mins = it.minutes || e.minutes || 10, verbs = (e.verbs || []).filter(v => K.strip(v.verb).split(/\s*[\/,]\s*/).some(w => w && new RegExp('\\b' + w.replace(/[^\w ]/g, ''), 'i').test(K.strip(it.prompt)))).slice(0, 3);
+    X[c] = { q: { id: it.id, type: 'essay', stem: it.prompt, plan: it.plan, model: it.model, points: it.points, minutes: mins, ref: it.ref, origin: it.origin }, r: d, mode: 'desk' };
+    main.innerHTML = `<div class="page dsk"><div class="runh"><a class="ic" href="#/written" aria-label="All questions">${I('arrow-left', 'plain')}</a><h1 tabindex="-1">Question ${i + 1} of ${list.length}</h1><span class="grow"></span><button class="btn bare num" id="wclk" data-a="wtimer">${I('timer', 'warm')}<span>${mins}:00</span></button></div>
+      <p class="ask1">${it.prompt}</p>${verbs.length ? `<ul class="vhint">${verbs.map(v => `<li><b>${v.verb}</b>${v.means || ''}</li>`).join('')}</ul>` : ''}<div id="dskb" data-ctx="${c}"></div>
+      <footer class="mend">${list[i - 1] ? `<a class="btn bare" href="#/written/prompts/${list[i - 1].id}">Previous</a>` : ''}${list[i + 1] ? `<a class="btn" href="#/written/prompts/${list[i + 1].id}">Next question${AR}</a>` : `<a class="btn" href="#/written">All questions</a>`}</footer></div>`; paintDesk(c);
+  }
+  function paintDesk(c) {
+    const { q, r } = X[c], box = $('#dskb'); if (!box) return; const plan = K.strip(q.plan || '').split(/\s*(?:→|⇒)\s*/).filter(Boolean), pts = q.points || [], n = (r.pts || []).length;
+    if (!r.done) box.innerHTML = `<div class="dskg"><div class="paper"><textarea data-i="w" data-k="w" aria-label="Your answer" placeholder="Write it as you would in the exam. It saves as you type.">${esc(r.a || '')}</textarea><footer><span class="num" id="wcnt">${pl(words(r.a), 'word')}</span><button class="btn pri" data-a="wdone" data-k="wd">${r.a && r.a.trim() ? 'Mark my answer' : 'Show what earns the marks'}</button></footer></div>
+        <aside class="aide">${plan.length ? `<details ${r.planOpen ? 'open' : ''} data-plan><summary class="hi">${I('lightbulb', 'warm')}Stuck? Show a plan</summary>${plan.length > 1 ? `<ol class="gsteps">${plan.map(x => `<li><div>${esc(x)}</div></li>`).join('')}</ol>` : `<p>${q.plan}</p>`}</details>` : ''}<div class="lock"><b class="hi">${I('key', 'warm')}${pts.length ? pl(pts.length, 'marking point') : 'Model answer'}</b><p>Shown once you’ve had a go.</p></div></aside></div>`;
+    else box.innerHTML = `<div class="dskg two"><section class="mine"><h2 class="hi">${I('pencil-simple', 'warm')}Your answer</h2>${r.a && r.a.trim() ? `<div class="ans">${esc(r.a).replace(/\n/g, '<br>')}</div>` : '<p class="quiet-t">You didn’t write one this time.</p>'}<button class="lnk" data-a="wedit">${r.a && r.a.trim() ? 'Edit it' : 'Write one now'}</button>${q.model ? `<details class="try" style="margin-top:1rem"><summary>Model answer</summary><div class="notes">${K.clean(q.model)}</div></details>` : ''}</section>
+        <section class="marks"><h2 class="hi">${I('check-circle', 'warm')}What earns the marks${pts.length ? `<span class="n num">${n} of ${pts.length}</span>` : ''}</h2>${pts.length ? `<div class="rub">${pts.map((p, i) => `<label class="${(r.pts || []).includes(i) ? 'on' : ''}"><input type="checkbox" data-pt="${i}" data-k="p${i}" ${(r.pts || []).includes(i) ? 'checked' : ''}><span>${looksMath(p) ? math(p) : p}</span></label>`).join('')}</div>` : ''}<p class="q1">How did it go?</p><div class="acts" style="margin-top:.5rem">${[[0, 'Missed it'], [.5, 'Partly there'], [1, 'Got it']].map(([v, t]) => `<button class="btn pk" data-a="self" data-v="${v}" data-k="s${v}" aria-pressed="${r.self === v}">${t}</button>`).join('')}</div><p class="note2">${srcLine(q)}</p></section></div>`;
+  }
 
   /* ───────── dialogs ───────── */
   function open(id, html, from) { const d = $('#' + id); clearTimeout(d._t); d.classList.remove('bye'); d.innerHTML = html; d._from = from || document.activeElement; if (!d.open) d.showModal(); glides(d); return d; }
@@ -597,7 +765,7 @@
   function drawBuild(fresh) {
     const keep = $('#dlg .bd'), y = keep ? keep.scrollTop : 0, tl = Object.keys(K.TYPE).filter(t => K.QS.some(q => q.type === t)), kl = [...new Set(K.QS.map(q => q.skill).filter(Boolean))].sort(), dl = ['1', '2', '3'].filter(d => K.QS.some(q => String(q.diff) === d)), sl = (C.sources || []).filter(s => K.QS.some(q => (q.origin) === s.id)), n = bList().length;
     const ch = (k, items) => `<div class="chips">${items.map(([v, t]) => `<button type="button" data-a="bt" data-g="${k}" data-v="${v}" data-k="${k + v}" aria-pressed="${Array.isArray(B[k]) ? B[k].includes(v) : B[k] === v}">${t}</button>`).join('')}</div>`, fk = document.activeElement && document.activeElement.dataset.k;
-    const html = `${dh('Build your own set')}<div class="bd"><fieldset><legend class="hi">${I('book-open-text', 'warm')}From</legend>${ch('ch', C.chapters.map(c => [c.id, esc(c.n + '. ' + (c.short || c.title))]))}</fieldset><fieldset><legend class="hi">${I('target', 'warm')}Which questions</legend>${ch('st', [['all', 'Any'], ['new', 'Not seen yet'], ['miss', 'Mistakes and guesses'], ['due', 'Due for review']])}</fieldset>${tl.length > 1 ? `<fieldset><legend class="hi">${I('list-bullets', 'warm')}Type</legend>${ch('type', tl.map(t => [t, K.TYPE[t]]))}</fieldset>` : ''}${sl.length > 1 ? `<fieldset><legend class="hi">${I('file-arrow-up', 'warm')}Source</legend>${ch('src', sl.map(s => [s.id, esc(s.label)]))}</fieldset>` : ''}${kl.length > 1 ? `<fieldset><legend class="hi">${I('compass', 'warm')}Skill</legend>${ch('skill', kl.map(x => [esc(x), esc(x)]))}</fieldset>` : ''}${dl.length > 1 ? `<fieldset><legend class="hi">${I('graduation-cap', 'warm')}Level</legend>${ch('diff', dl.map(d => [d, { 1: 'Easy', 2: 'Medium', 3: 'Hard' }[d]]))}</fieldset>` : ''}<fieldset style="margin:0"><legend class="hi">${I('stack', 'warm')}How many</legend>${seg('bn', 'bn', [[10, 10], [20, 20], [40, 40], [0, 'All']], B.n, { label: 'How many' })}</fieldset></div><footer><span role="status">${n ? `${nf(n)} ${n === 1 ? 'question matches' : 'questions match'}` : 'Nothing matches. Clear a filter.'}</span><button class="btn pri" data-a="bgo" ${n ? '' : 'disabled'}>Start ${n ? nf(B.n ? Math.min(B.n, n) : n) : ''}</button></footer>`;
+    const html = `${dh('Build your own set')}<div class="bd"><fieldset><legend class="hi">${I('book-open-text', 'warm')}From</legend>${ch('ch', K.chOn().map(c => [c.id, esc(c.n + '. ' + (c.short || c.title))]))}</fieldset><fieldset><legend class="hi">${I('target', 'warm')}Which questions</legend>${ch('st', [['all', 'Any'], ['new', 'Not seen yet'], ['miss', 'Mistakes and guesses'], ['due', 'Due for review']])}</fieldset>${tl.length > 1 ? `<fieldset><legend class="hi">${I('list-bullets', 'warm')}Type</legend>${ch('type', tl.map(t => [t, K.TYPE[t]]))}</fieldset>` : ''}${sl.length > 1 ? `<fieldset><legend class="hi">${I('file-arrow-up', 'warm')}Source</legend>${ch('src', sl.map(s => [s.id, esc(s.label)]))}</fieldset>` : ''}${kl.length > 1 ? `<fieldset><legend class="hi">${I('compass', 'warm')}Skill</legend>${ch('skill', kl.map(x => [esc(x), esc(x)]))}</fieldset>` : ''}${dl.length > 1 ? `<fieldset><legend class="hi">${I('graduation-cap', 'warm')}Level</legend>${ch('diff', dl.map(d => [d, { 1: 'Easy', 2: 'Medium', 3: 'Hard' }[d]]))}</fieldset>` : ''}<fieldset style="margin:0"><legend class="hi">${I('stack', 'warm')}How many</legend>${seg('bn', 'bn', [[10, 10], [20, 20], [40, 40], [0, 'All']], B.n, { label: 'How many' })}</fieldset></div><footer><span role="status">${n ? `${nf(n)} ${n === 1 ? 'question matches' : 'questions match'}` : 'Nothing matches. Clear a filter.'}</span><button class="btn pri" data-a="bgo" ${n ? '' : 'disabled'}>Start ${n ? nf(B.n ? Math.min(B.n, n) : n) : ''}</button></footer>`;
     if (fresh) open('dlg', html); else { $('#dlg').innerHTML = html; glides($('#dlg')); } $('#dlg .bd').scrollTop = y; if (fk) { const f = $(`#dlg [data-k="${fk}"]`); if (f) f.focus(); }
   }
 
@@ -608,7 +776,7 @@
   const syncNow = () => { const u = U().sync, s = core.Sync.state(); return !s.ep || !s.can ? 'none' : u && u.code ? (s.gone ? 'gone' : s.last.state === 'err' ? 'err' : 'on') : 'off'; };
   function setGroups() {
     const e = K.exam(), pc = K.pace(), n = C.chapters.filter(c => K.inScope(c.id)).length, pal = S.palette.find(p => p[1] === S.accent()), th = { light: 'Light', dark: 'Dark', auto: 'Device' }[S.theme()], sy = syncNow(), cutQ = (U().offT || []).length + (U().offS || []).length;
-    return [['exam', 'calendar-blank', 'Exam and pace', (e ? (e.D < 0 ? 'Passed, ' : fdate(e.date, { day: 'numeric', month: 'short' }) + ', ') : 'No date, ') + pc.goal + ' a day'], ['scope', 'stack', 'What’s included', (n === C.chapters.length ? 'All ' + pl(n, cw().toLowerCase()) : n + ' of ' + pl(C.chapters.length, cw().toLowerCase())) + (cutQ ? ', filtered' : '')], ['look', 'text-aa', 'Appearance', th + ', ' + (pal ? pal[0] : 'course colour') + ', ' + S.scale() + '%'], ['study', 'target', 'Practice', U().shufO === false ? 'Answers in fixed order' : 'Answers shuffled'], ['data', sy === 'on' ? 'cloud-check' : sy === 'err' || sy === 'gone' ? 'cloud-slash' : 'download-simple', sy === 'none' ? 'Backup' : 'Sync and backup', sy === 'on' ? 'Synced' : sy === 'gone' ? 'Code no longer works' : sy === 'err' ? 'Will retry' : seen() ? pl(seen(), 'answer') + ' on this device' : 'Nothing saved yet'], ['about', 'info', 'About', C.code || '']];
+    return [['exam', 'calendar-blank', 'Exam and pace', (e ? (e.D < 0 ? 'Passed, ' : fdate(e.date, { day: 'numeric', month: 'short' }) + ', ') : 'No date, ') + (pc.off ? 'no daily goal' : pc.goal + ' a day')], ['scope', 'stack', 'What’s included', (n === C.chapters.length ? 'All ' + pl(n, cw().toLowerCase()) : n + ' of ' + pl(C.chapters.length, cw().toLowerCase())) + (cutQ ? ', filtered' : '')], ['look', 'text-aa', 'Appearance', th + ', ' + (pal ? pal[0] : 'course colour') + ', ' + S.scale() + '%'], ['study', 'target', 'Practice', U().shufO === false ? 'Answers in fixed order' : 'Answers shuffled'], ['data', sy === 'on' ? 'cloud-check' : sy === 'err' || sy === 'gone' ? 'cloud-slash' : 'download-simple', sy === 'none' ? 'Backup' : 'Sync and backup', sy === 'on' ? 'Synced' : sy === 'gone' ? 'Code no longer works' : sy === 'err' ? 'Will retry' : seen() ? pl(seen(), 'answer') + ' on this device' : 'Nothing saved yet'], ['about', 'info', 'About', C.code || '']];
   }
   const lab = (ic, t) => `<h4 class="hi">${I(ic, 'warm')}${t}</h4>`;
   const sw = (a, on, t, d) => `<div class="swr"><div><b id="sw-${a}">${t}</b><p>${d}</p></div><button type="button" class="swt" role="switch" aria-checked="${!!on}" aria-labelledby="sw-${a}" data-a="${a}" data-k="${a}"></button></div>`;
@@ -625,7 +793,7 @@
   const PANE = {
     exam: () => { const l = core.Events.list(), pc = K.pace(), g = core.Pace.goal(), offD = core.Events.off(), row = e => { const D = core.Events.days(e); return `<button type="button" class="evr ${D < 0 ? 'past' : ''}" data-a="eved" data-v="${e.id}" data-k="ev${e.id}"><span><b>${esc(core.Events.name(e))}</b><span class="num">${fdate(e.date, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}${e.time ? ' · ' + esc(e.time) : ''}${e.chapters ? ', ' + pl(e.chapters.length, cw().toLowerCase()) : ''}</span></span><span class="num">${D < 0 ? 'Passed' : D === 0 ? 'Today' : D === 1 ? 'Tomorrow' : D + ' days'}</span>${I('pencil-simple')}</button>`; };
       return `${lab('calendar-blank', 'Exam dates')}${offD ? '<p>Dates are off. There is no countdown, only your daily goal.</p>' : evEdit ? evForm(evEdit) : `${l.length ? `<div class="evs">${l.map(row).join('')}</div>` : '<p>No dates yet. Add one and the daily goal is worked out for you.</p>'}<div class="row"><button class="btn" data-a="evadd">${I('plus')}Add a date</button></div>`}${evEdit ? '' : sw('evoff', !offD, 'Use exam dates', 'Off means you study at your own pace.')}
-      ${lab('target', 'Questions a day')}${seg('goal', 'goal', [['auto', 'Automatic'], ['light', 'Light'], ['sprint', 'Sprint'], ['custom', 'My own']], g.mode, { label: 'Questions a day' })}${g.mode === 'custom' ? `<label class="f" style="max-width:9rem">How many<input type="number" id="gn" min="5" max="100" value="${g.n}" data-k="gn" inputmode="numeric"></label>` : ''}<p class="note2">${g.mode === 'auto' ? `Set to ${pc.goal} from ${pc.D > 0 ? 'the days left and ' : ''}what isn’t solid yet.` : pc.D > 0 && pc.need > pc.goal ? `${pc.goal} a day. Covering everything before the exam would take ${pc.need}.` : `${pc.goal} a day. You can change this at any time.`}</p>`; },
+      ${lab('target', 'Questions a day')}${seg('goal', 'goal', [['auto', 'Automatic'], ['light', 'Light'], ['sprint', 'Medium'], ['custom', 'My own'], ['off', 'Off']], g.mode, { label: 'Questions a day' })}${g.mode === 'custom' ? `<label class="f" style="max-width:9rem">How many<input type="number" id="gn" min="5" max="200" value="${g.n}" data-k="gn" inputmode="numeric"></label>` : ''}<p class="note2">${g.mode === 'off' ? 'No target and no countdown bar. Home still shows what you answer each day.' : g.mode === 'auto' ? (pc.D > 2 ? `${pc.goal} a day, so you finish with the day before the exam free.` : `Set to ${pc.goal} a day.`) : pc.D > 1 && pc.need > pc.goal ? `${pc.goal} a day. ${pc.need} a day would cover everything before the exam.` : `${pc.goal} a day.`}</p>`; },
     scope: () => { const box = (k, l) => `<div class="checkl">${l.map(x => `<label><input type="checkbox" data-in="${k}" value="${esc(x.id)}" data-k="${k}${esc(x.id)}" ${x.on ? 'checked' : ''}><span>${x.t}</span><span class="n num">${nf(x.n)}</span></label>`).join('')}</div>`, so = S.sources(), ty = S.types(); return `<p>What you leave out stays readable, but it isn’t counted or practised.</p>${lab('book-open-text', cw() + 's')}${box('off', S.chapters().map(c => ({ id: c.id, on: c.on, n: c.qCount, t: esc(c.n) + '. ' + c.title })))}${so.length > 1 ? lab('file-arrow-up', 'Question sources') + box('offS', so.map(x => ({ id: x.id, on: x.on, n: x.n, t: esc(x.label) }))) : ''}${ty.length > 1 ? lab('list-bullets', 'Question types') + box('offT', ty.map(x => ({ id: x.id, on: x.on, n: x.n, t: K.TYPE[x.id] || esc(x.label) }))) : ''}`; },
     look: () => { const own = S.courseAccent(), pal = [['Course', own, '']].concat(S.palette.filter(p => p[1].toLowerCase() !== String(own).toLowerCase()).map(p => [p[0], p[1], p[1]])); return `${lab(isDark() ? 'moon' : 'sun', 'Theme')}${seg('theme', 'thset', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Device']], S.theme(), { label: 'Theme' })}${lab('squares-four', 'App colour')}<div class="sws" role="group" aria-label="App colour">${pal.map(p => `<button data-a="acc" data-v="${p[2]}" data-k="ac${p[0]}" aria-pressed="${(S.accent() || '') === p[2]}" style="--c:${p[1]}"><i>${I('check', 'plain')}</i>${p[0]}</button>`).join('')}</div>${lab('text-aa', 'Text size')}${seg('scale', 'scale', S.fsSteps.map(n => [n, n + '%']), S.scale(), { label: 'Text size' })}<p class="prev">${esc(K.strip((K.SECS.find(s => s.lede) || {}).lede).split(/(?<=[.!?])\s/)[0] || 'The page changes as you choose.')}</p>`; },
     study: () => sw('shufo', U().shufO !== false, 'Shuffle answers', 'Options change places each visit, so you learn the answer and not its letter.') + sw('vib', U().vib !== false, 'Vibrate on answers', 'A short buzz when you check, on phones that support it.'),
@@ -722,14 +890,16 @@
     mnav: () => { const m = M(), ids = mIds(m), n = ids.filter(id => answered(m, id)).length; open('dlg', `${dh('All questions')}<div class="bd"><p class="quiet-t" style="margin-bottom:1rem">${n} of ${ids.length} answered.</p><div class="chips">${ids.map((id, i) => `<button data-a="mgo" data-v="${i}" style="min-width:3rem;justify-content:center" aria-pressed="${i === m.cur}" aria-label="Question ${i + 1}${m.flags[id] ? ', flagged' : answered(m, id) ? ', answered' : ''}" class="num">${i + 1}${m.flags[id] ? I('flag', 'warm') : answered(m, id) ? I('check', 'plain') : ''}</button>`).join('')}</div></div><footer><span></span><button class="btn" data-a="mfin">Finish the mock</button></footer>`); },
     mfin: () => { const m = M(), n = mIds(m).filter(id => !answered(m, id)).length, f = mIds(m).filter(id => m.flags[id]).length; ask('Hand it in?', n || f ? [n ? pl(n, 'question') + ' not answered' : '', f ? f + ' flagged' : ''].filter(Boolean).join(', ') + '.' : 'Every question has an answer.', ['mend', 'Hand it in', 'Keep going']); }, mend: () => endMock(false),
     mleave: () => { const m = M(); ask('Leave the mock?', m.dur ? 'Your answers are saved, but the clock keeps running.' : 'Your answers are saved. You can come back at any time.', ['mout', 'Leave', 'Stay']); }, mout: () => { closeAll(); go('#/practise'); }, mredo: () => { const m = M(); custom = mIds(m).filter(id => { const x = mR(m, id).res; return x != null && x < 1; }); RN = null; go('#/run/custom/' + Date.now() % 1e5); },
+    mprac: b => { custom = b.dataset.v.split(' '); RN = null; go('#/run/custom/' + Date.now() % 1e5); }, wdone: b => { const c = ctxOf(b); X[c].r.done = true; persistDraft(c); clearInterval(WT); paintDesk(c); const h = $('.marks'); if (h && innerWidth < 860) h.scrollIntoView({ block: 'start' }); }, wedit: b => { const c = ctxOf(b); X[c].r.done = false; persistDraft(c); paintDesk(c); $('#dskb textarea').focus(); },
+    wtimer: b => { const id = R.a[1], t = $('span', b); if (b.dataset.on) { clearInterval(WT); delete b.dataset.on; b.classList.remove('on'); return; } let s = b.dataset.s ? +b.dataset.s : (X['p:' + id].q.minutes || 10) * 60; b.dataset.on = 1; b.classList.add('on'); clearInterval(WT); WT = setInterval(() => { s--; b.dataset.s = s; const a = Math.abs(s); t.textContent = (s < 0 ? '+' : '') + Math.floor(a / 60) + ':' + String(a % 60).padStart(2, '0'); if (s === 0) toast('That’s the time. Finish your sentence.'); }, 1000); },
     rtab: b => go('#/formulas/' + b.dataset.v), wtab: b => go('#/written/' + b.dataset.v), rfclear: () => { RF.q = ''; RF.ch = ''; redraw(); }, hit: b => goHit(+b.dataset.v)
   };
   function syncCheck(c) { const { q, r } = X[c]; $$(`[data-ctx="${c}"] [data-a=check]`).forEach(b => { const ok = K.ready(q, r); b.classList.toggle('pri', ok); b.setAttribute('aria-disabled', !ok && !K.written(q)); if (K.written(q)) b.textContent = ok ? 'Compare with the model' : 'Show the model answer'; }); if (c === 'mock') $('#track').innerHTML = mtrack(); }
   document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (f) { if (b.tagName === 'A' && b.dataset.a !== 'again') e.preventDefault(); f(b); } });
-  document.addEventListener('input', e => { const t = e.target; if (t.id === 'fq') return drawHits(); if (t.id === 'rfq') { RF.q = t.value; return paintRef(); } if (t.dataset.i != null) { const c = ctxOf(t), r = X[c].r, q = X[c].q, i = t.dataset.i; if (i === 'w') r.a = t.value; else { r.a = Array.isArray(r.a) ? r.a : blankA(q); r.a[i] = q.type !== 'match' ? t.value : t.value === '' ? null : q.pairs[+t.value][1] === q.pairs[i][1] ? +i : +t.value; } if (r.bad) { r.bad = null; const f = t.closest('.fld'); f && f.classList.remove('no', 'damp'); const m = f && f.nextElementSibling; m && m.remove(); } persistDraft(c); syncCheck(c); } });
+  document.addEventListener('input', e => { const t = e.target; if (t.id === 'fq') return drawHits(); if (t.id === 'rfq') { RF.q = t.value; return paintRef(); } if (t.dataset.i != null) { const c = ctxOf(t), r = X[c].r, q = X[c].q, i = t.dataset.i; if (i === 'w') { r.a = t.value; const w = $('#wcnt'), b = $('#dskb [data-a=wdone]'); if (w) w.textContent = pl(words(r.a), 'word'); if (b) b.textContent = r.a.trim() ? 'Mark my answer' : 'Show what earns the marks'; } else { r.a = Array.isArray(r.a) ? r.a : blankA(q); r.a[i] = q.type !== 'match' ? t.value : t.value === '' ? null : q.pairs[+t.value][1] === q.pairs[i][1] ? +i : +t.value; } if (r.bad) { r.bad = null; const f = t.closest('.fld'); f && f.classList.remove('no', 'damp'); const m = f && f.nextElementSibling; m && m.remove(); } persistDraft(c); syncCheck(c); } });
   document.addEventListener('change', e => { const t = e.target, v = t.value; if (t.id === 'gn') { core.Pace.setGoal('custom', v); return after(); }
     if (t.dataset.in) { const k = t.dataset.in, u = U(), all = $$(`#set [data-in=${k}]`), o = all.filter(x => !x.checked).map(x => x.value); if (o.length === all.length) { t.checked = true; return toast('Keep at least one'); } u[k] = o; u.tgt = null; return after(); }
-    if (t.dataset.pt) { const c = ctxOf(t), r = X[c].r, i = +t.dataset.pt; r.pts = (r.pts || []).filter(x => x !== i).concat(t.checked ? i : []); return persistDraft(c); }
+    if (t.dataset.pt) { const c = ctxOf(t), r = X[c].r, i = +t.dataset.pt; r.pts = (r.pts || []).filter(x => x !== i).concat(t.checked ? i : []); persistDraft(c); if (X[c].mode === 'desk') paintQ(c, 'p' + i); return; }
     const s = t.dataset.s; if (s === 'rfch') { RF.ch = v; paintRef(); } if (s === 'cardch') { cardCh = v; redraw(); } if (s === 'method') go('#/methods/' + v); if (s === 'prompt') go('#/written/prompts/' + v); });
   function takeB(replace) { const b = pend; pend = null; if (!b) return; const r1 = core.Backup.apply(b, replace); if (replace) Object.assign(U(), { beats: {}, pos: {}, run: null }); RN = null; Object.keys(X).forEach(k => delete X[k]); look(); after(r1.msg); }
   async function net1(kind, code) { if (busyNet) return; busyNet = kind; joinErr = ''; drawSet(); const x = kind === 'new' ? await core.Sync.create() : await core.Sync.join(code); busyNet = ''; K.fresh(); if (!x.ok) joinErr = x.msg; if ($('#set').open) drawSet(); if (kind === 'join' && !x.ok) { const i = $('#jc'); if (i) { i.value = code; i.focus(); } } if (x.ok) { redraw(); toast(kind === 'new' ? 'Sync code created' : 'Your devices are connected'); } }
@@ -747,7 +917,7 @@
     if (dlg || e.metaKey || e.ctrlKey || e.altKey) return; const run = R.view === 'run' || R.view === 'one', ctx = run ? 'run' : R.view === 'mock' && M() && !M().done ? 'mock' : null;
     if (e.key === 'Enter' && typing && t.tagName === 'INPUT') { const c = ctxOf(t); if (c && c !== 'mock') { e.preventDefault(); return checkQ(c); } }
     if (typing || /^(BUTTON|A|SUMMARY)$/.test(t.tagName) && (e.key === 'Enter' || e.key === ' ') && !t.classList.contains('opt')) return; const k = e.key.toLowerCase();
-    if (e.key === '/') { e.preventDefault(); return openFind($('#rail [data-a=search]')); } if (k === '[' && R.view === 'read') return A.toc(); if ((k === 'j' || k === 'k') && R.view === 'read' && RD) { const n = K.SECS[K.SECS.indexOf(RD.s) + (k === 'j' ? 1 : -1)]; return n && go('#/read/' + n.id); }
+    if (e.key === '/') { e.preventDefault(); return openFind($('#rail [data-a=search]')); } if (k === '[' && R.view === 'read') return A.toc(); if ((k === 'j' || k === 'k') && R.view === 'read' && RD) { const l = K.inScope(RD.s.ch) ? K.mine() : K.SECS, n = l[l.indexOf(RD.s) + (k === 'j' ? 1 : -1)]; return n && go('#/read/' + n.id); }
     if (e.key === 'Escape' && $('#toc').classList.contains('on') && innerWidth < 1080) return setToc(false);
     if (R.view === 'cards' && DK.cards) { const f = $('[data-deck=cards] .flip'); if (f && k === ' ' && t !== f) { e.preventDefault(); return A.flip(f); } const b = $(`[data-deck=cards] [data-a=rate][data-v="${{ 1: 0, 2: 1 }[k]}"]`); if (b) return b.click(); if (k === '1' || k === '2') return; }
     if (ctx && X[ctx] && !$('#track .none')) { const x = X[ctx], i = 'abcdefghij'.indexOf(k), n = /^[1-9]$/.test(k) ? k - 1 : -1, o = $$(`[data-ctx="${ctx}"] .opt`), j = x.q.type === 'tf' && k === 't' ? 0 : x.q.type === 'tf' && k === 'f' ? 1 : i >= 0 && i < o.length ? i : n; if (['ArrowDown', 'ArrowUp'].includes(e.key) && t.classList.contains('opt')) { e.preventDefault(); const w = o[(o.indexOf(t) + (e.key === 'ArrowDown' ? 1 : -1) + o.length) % o.length]; return w.focus(); } if (o[j] && !x.r.done) return o[j].click(); if (k === 'g' && ctx === 'run' && !x.r.done) { const g = $('[data-a=guess]'); return g && g.click(); } if (e.key === 'Enter' && (t === body || t.tagName === 'H1' || t.classList.contains('opt'))) { e.preventDefault(); if (ctx === 'mock') return $('.acts.main .pri').click(); return x.r.done ? nextQ() : checkQ('run'); } if (e.key === 'ArrowRight' && ctx === 'run' && x.r.done) return nextQ(); return; }
@@ -853,7 +1023,7 @@
   const LOOK = {
     colour: cue => {
       const cur = core.Settings.accent() || '';
-      return '<h3>' + ic('sparkle', 'f-warm') + 'App colour<span class="f-end">' + colourName() + '</span></h3><div class="f-sws" role="group" aria-label="App colour">' +
+      return '<h3>' + ic('palette', 'f-warm') + 'App colour<span class="f-end">' + colourName() + '</span></h3><div class="f-sws" role="group" aria-label="App colour">' +
         colourChoices().map(([n, v, hex], i) => '<button type="button" class="f-sw1" data-act="set-accent" data-v="' + v + '"' + pressed(cur === v) + ' style="--c:' + core.esc(hex) + '"><span' + (cue && i === 1 ? ' class="f-cue"' : '') + '>' + ic('check') + '</span><span>' + n + '</span></button>').join('') + '</div>';
     },
     theme: () => {
@@ -893,12 +1063,13 @@
   function drawPace(el, p) {
     if (!el) return;
     const plot = el.querySelector('.f-plot');
-    const span = Math.max(1, p.need, p.D || 0);
+    el.classList.toggle('f-nogoal', p.mode === 'off');
+    const span = Math.max(1, p.D == null ? p.need : p.D);
     const u = span > 365 ? 30 : (span > 45 ? 7 : 1);
     const unit = u === 30 ? 'month' : (u === 7 ? 'week' : 'day');
     const N = Math.min(60, Math.ceil(span / u));
     const cut = p.D == null ? -1 : Math.min(N, Math.max(1, Math.ceil(p.D / u)));
-    const top = p.per * 1.18 * u;
+    const top = Math.max(1, p.per * 1.18 * u);
     const sig = N + '|' + cut;
     if (plot.dataset.sig !== sig) {
       plot.dataset.sig = sig;
@@ -915,10 +1086,9 @@
     plot.querySelectorAll('.f-b').forEach((b, i) => {
       const n = Math.max(0, Math.min(p.per * u, p.left - i * p.per * u));
       const free = n <= 0;
-      b.className = 'f-b' + (free ? ' f-free' : '') + (p.late && i >= cut ? ' f-over' : '') + (quiz && Math.floor(core.Events.days(quiz) / u) === i ? ' f-flagq' : '');
+      b.className = 'f-b' + (free ? ' f-free' : '') + '' + (quiz && Math.floor(core.Events.days(quiz) / u) === i ? ' f-flagq' : '');
       b.style.setProperty('--h', free ? '14%' : Math.max(2, n / top * 100) + '%');
     });
-    el.classList.toggle('f-late', p.late);
     const say = paceSay(p);
     el.querySelector('.f-say').textContent = say;
     const end = dayFrom(Math.max(0, p.need - 1));
@@ -930,10 +1100,11 @@
       (quiz && Math.floor(core.Events.days(quiz) / u) < N ? '<span><i class="f-qz"></i>' + core.esc(core.Events.name(quiz)) + ', ' + niceDate(dayFrom(core.Events.days(quiz))) + '</span>' : '');
   }
   function paceSay(p) {
-    if (!p.left) return 'Every question in your plan is Solid.';
+    if (p.mode === 'off') return 'No daily goal. Study at your own pace.';
+    if (!p.left) return 'You’ve answered everything in your plan.';
     if (p.D == null) return p.per + ' a day for ' + pl(p.need, 'day') + '.';
-    if (p.late) return p.per + ' a day runs ' + pl(-p.spare, 'day') + ' past the exam. ' + p.enough + ' a day would get you there.';
-    return p.per + ' a day for ' + pl(p.need, 'day') + ', then ' + (p.spare ? pl(p.spare, 'free day') : 'the exam') + '.';
+    if (p.late) return p.per + ' a day covers ' + (p.per * p.D).toLocaleString('en-GB') + ' of ' + p.left.toLocaleString('en-GB') + ' before the exam.';
+    return p.per + ' a day, done ' + (p.spare > 1 ? pl(p.spare, 'day') + ' early.' : p.spare ? 'with the day before free.' : 'by the exam.');
   }
   const pl = (n, w, ws) => n.toLocaleString('en-GB') + ' ' + (n === 1 ? w : (ws || w + 's'));
   function dayFrom(n) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d; }
@@ -1217,11 +1388,11 @@
 
     /* step 2: the preview is the course's own first section and formula */
     function previewHTML() {
-      const s = sectionsList()[0] || {};
-      const f = (C().formulas && (Array.isArray(C().formulas) ? C().formulas : C().formulas.items) || [])[0];
+      const s = K.mine()[0] || sectionsList()[0] || {};
+      const fl = C().formulas && C().formulas.items || [], f = fl.find(x => x.sec === s.id) || fl.find(x => K.SEC[x.sec] ? K.inScope(K.SEC[x.sec].ch) : K.inScope(x.ch)) || fl[0];
       const lede = core.strip(s.lede || '') || 'Read a section, answer its checks, then keep the ideas you want to remember.';
       return '<article class="f-read"><h3>' + esc(s.title || C().title || 'Reading') + '</h3><p>' + esc(lede) + '</p>' +
-        (f && f.f ? '<div class="f-formula">' + f.f + '</div>' : '') +
+        (f && f.f ? '<div class="f-formula">' + math(f.f) + '</div>' : '') +
         (f && f.trap ? '<div class="f-trap">' + ic('warning') + '<span><b>Exam trap.</b> ' + f.trap + '</span></div>' : '') + '</article>';
     }
 
@@ -1230,8 +1401,8 @@
       return '<div class="f-bento f-b3"><div class="f-tile"><h3>' + ic('calendar-blank', 'f-warm') + 'Dates</h3><div id="f-dates"></div><p class="f-err" id="f-dateerr" role="alert"></p>' +
         '<button type="button" class="f-tgl" role="switch" data-act="noexam">' + ic('calendar-x') + '<span>No exam date</span><span class="f-trk"></span></button></div>' +
         '<div class="f-tile" style="--i:1"><h3>' + ic('target', 'f-warm') + 'Questions a day</h3><div class="f-goals" role="group" aria-label="Daily goal">' +
-        [['light', 'Light'], ['auto', 'Auto-paced'], ['sprint', 'Sprint']].map(([v, l]) => '<button type="button" class="f-opt' + (v === 'auto' ? ' f-cue' : '') + '" data-act="goal" data-v="' + v + '">' + mark('rd') + '<b></b><span>' + l + '</span></button>').join('') + '</div>' +
-        '<div class="f-opt f-cust"><button type="button" data-act="goal" data-v="custom">' + mark('rd') + '<span>Custom</span></button><button type="button" class="f-stp" data-act="dec" aria-label="Fewer questions a day">' + ic('minus') + '</button><output aria-live="polite"></output><button type="button" class="f-stp" data-act="inc" aria-label="More questions a day">' + ic('plus') + '</button></div></div>' +
+        [['light', 'Light'], ['auto', 'Auto-paced'], ['sprint', 'Medium']].map(([v, l]) => '<button type="button" class="f-opt' + (v === 'auto' ? ' f-cue' : '') + '" data-act="goal" data-v="' + v + '">' + mark('rd') + '<b></b><span>' + l + '</span></button>').join('') + '</div>' +
+        '<div class="f-opt f-cust"><button type="button" data-act="goal" data-v="custom">' + mark('rd') + '<span>Custom</span></button><button type="button" class="f-stp" data-act="dec" aria-label="Fewer questions a day">' + ic('minus') + '</button><output aria-live="polite"></output><button type="button" class="f-stp" data-act="inc" aria-label="More questions a day">' + ic('plus') + '</button></div><button type="button" class="f-opt f-nog" data-act="goal" data-v="off">' + mark('rd') + '<span>No daily goal</span></button></div>' +
         '<div class="f-tile f-paper f-pace" style="--i:2" id="f-pace">' + paceShell + '</div></div>';
     }
     const upcoming = () => core.Events.list().filter(e => core.Events.days(e) >= 0);
@@ -1363,7 +1534,7 @@
     /* step 5 */
     const sampleCard = () => (C().cards || []).find(k => k && k.front && k.back) || { kind: 'rule', front: 'What does “Solid” mean?', back: 'You got it right in two separate sessions, without guessing.' };
     function rhythmHTML() {
-      const s = sectionsList()[0] || {};
+      const s = K.mine()[0] || sectionsList()[0] || {};
       const cr = creditsInfo();
       const lede = core.strip(s.lede || '');
       const read = lede ? (lede.length > 150 ? lede.slice(0, 147).replace(/\s+\S*$/, '') + '…' : lede) : 'A section takes a few minutes. Read it in one go.';

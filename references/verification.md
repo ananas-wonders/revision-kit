@@ -69,7 +69,7 @@ source, the verdict is "unsure", not "ok".
   | The source can't be found, or can't be read | unsure |
 
 * **Questions** arrive without the key. The verifier answers from the source's own key, or works it out, and the script compares. A different answer is recorded as **wrong** even if the verdict said ok.
-* **Figures** arrive as two images, desktop and phone. The verifier first works out from the source what the figure must show, then lists every number and label they can read. They check:
+* **Figures** arrive as two images, desktop and phone. For a picture (icons, scales, people), they say in one sentence what it claims and check that claim, its numbers and its proportions against the source. For a chart, the verifier first works out from the source what the figure must show, then lists every number and label they can read. They check:
   * values, axis names and units, and that each point sits where its label says;
   * which curve is which, and the **direction** of every shift and arrow;
   * the shape: slopes, intercepts, which bar is taller, what is shaded;

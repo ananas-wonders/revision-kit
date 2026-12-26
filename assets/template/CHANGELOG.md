@@ -1,5 +1,27 @@
 # Changelog: revision engine
 
+## 5.2.0 (2026-12-26)
+Clearer pages, calmer planning and proper equations. Your progress, cards, mocks and sync codes are unchanged.
+
+**Fixed**
+- No more flash of another design while the app opens.
+- In setup, the preview now changes with every text size.
+- A chapter you leave out is gone from Home, the lists, the menus and the practice builder. You can still open it from one closed group in Sections.
+
+**Planning without pressure**
+- Auto-pace now finishes in time to leave the day before your exam free.
+- You can choose **no daily goal**, in setup or in Settings.
+- The warnings and red bars are gone.
+
+**Pages rebuilt**
+- **Written answers:** a card for each question and a page to write on, with a timer, the plan, and the marking points once you've had a go.
+- **Methods:** each step sits beside the same step with numbers, then what to write, the trap and a button to practise it.
+- **Reference:** formulas in large clear type, a tile for every symbol, and key ideas and traps as cards.
+- **Equations** are set in a proper maths typeface, with real fractions, everywhere they appear.
+
+**Pictures**
+- Notes can open with whiteboard-style drawings, in light and dark and with their own phone version. Charts have stronger lines and larger labels.
+
 ## 5.1.0 (2026-12-26)
 Better mid-semester and final-exam handovers. Saved progress, cards, mocks and sync codes are unchanged.
 

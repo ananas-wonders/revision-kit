@@ -26,6 +26,8 @@ TESTS = [
     "t_studio.py",
     "t_studio_state.py",
     "t_studio_layout.py",
+    "t_pages.py",
+    "t_pictokit.py",
 ]
 
 

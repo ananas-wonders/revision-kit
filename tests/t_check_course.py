@@ -41,6 +41,7 @@ WARNINGS = [
     r"section 1-10 beat b-1-10-1: has both a table and a figure",
     r"section 1-11: source chatter in the body \('Coverage'\)",
     r"section 1-12: source chatter in the body \('slides N–M'\)",
+    r"section\(s\) with no illustration",
     r"section 1-13: lede is \d+ words \(max 30\)",
     r"section 1-15: source chatter in the body \('minutes'\)",
     r"section 1-16: source chatter in the body \('slide coverage'\)",

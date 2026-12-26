@@ -68,11 +68,12 @@ def _insert_after_line(text, anchor, tag, marker):
 FONT_FAMILIES = {
     'Chivo+Mono': 'Chivo+Mono:wght@400;500;600',
     'Literata': 'Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600',
+    'STIX+Two+Text': 'STIX+Two+Text:ital,wght@0,400..700;1,400..700',
 }
 
 
 def _ensure_fonts_link(text):
-    """Make sure index.html's Google Fonts URL loads Literata 400..700/400..600 and Chivo Mono 400;500;600."""
+    """Make sure index.html's Google Fonts URL loads Literata 400..700/400..600, Chivo Mono 400;500;600 and STIX Two Text (formulas)."""
     m = re.search(r'https://fonts\.googleapis\.com/css2\?[^"\']+', text)
     if not m:
         return text

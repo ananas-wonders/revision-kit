@@ -278,19 +278,19 @@ figure.fig figcaption{font-family:var(--ui);font-size:.78125rem;line-height:1.5;
 figure.fig figcaption .fn{font-family:var(--mono);font-size:.65625rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-right:.5rem}
 figure.fig figcaption b{font-weight:600;color:var(--ink)}
 .fig-t{font-family:var(--ui);fill:var(--ink);font-size:12px}
-.fig-t.s{font-size:10.5px;fill:var(--ink2)}
-.fig-t.xs{font-size:9.5px;fill:var(--ink3);letter-spacing:.04em}
+.fig-t.s{font-size:11.5px;fill:var(--ink2)}
+.fig-t.xs{font-size:10.5px;fill:var(--ink3)}
 .fig-t.b{font-weight:600}
 .fig-t.l{font-size:13.5px;font-weight:600}
-.fig-t.m{font-family:var(--mono);font-size:10.5px}
+.fig-t.m{font-size:11.5px;font-variant-numeric:tabular-nums}
 .fig-t.i{font-family:var(--prose);font-style:italic}
 .fig-t.c-d{fill:var(--f-d)} .fig-t.c-s{fill:var(--f-s)} .fig-t.c-new{fill:var(--f-new)} .fig-t.c-warn{fill:var(--f-warn)} .fig-t.c-old{fill:var(--f-old)} .fig-t.c-brass{fill:var(--brass)} .fig-t.c-3{fill:var(--ink3)} .fig-t.c-inv{fill:var(--accent-ink)}
 .fig-ax{stroke:var(--ink2);stroke-width:1.2;fill:none}
 .fig-grid{stroke:var(--line);stroke-width:1;fill:none}
 .fig-guide{stroke:var(--ink3);stroke-width:1;stroke-dasharray:3 3;fill:none}
-.fig-d{stroke:var(--f-d);stroke-width:2.4;fill:none;stroke-linecap:round}
-.fig-s{stroke:var(--f-s);stroke-width:2.4;fill:none;stroke-linecap:round}
-.fig-new{stroke:var(--f-new);stroke-width:2.4;fill:none;stroke-linecap:round}
+.fig-d{stroke:var(--f-d);stroke-width:3;fill:none;stroke-linecap:round}
+.fig-s{stroke:var(--f-s);stroke-width:3;fill:none;stroke-linecap:round}
+.fig-new{stroke:var(--f-new);stroke-width:3;fill:none;stroke-linecap:round}
 .fig-old{stroke:var(--f-old);stroke-width:2;fill:none;stroke-dasharray:6 4;stroke-linecap:round}
 .fig-arrow{stroke:var(--f-warn);stroke-width:1.8;fill:none}
 .fig-arrowhead{fill:var(--f-warn)}
@@ -305,8 +305,31 @@ figure.fig figcaption b{font-weight:600;color:var(--ink)}
 .fig-box.br{fill:var(--brass-bg);stroke:var(--brass-line)}
 .fig-box.n{fill:var(--surface2);stroke:var(--line)}
 .fig-box.k{fill:var(--accent);stroke:var(--accent)}
-.fig-fill.a{fill:var(--accent);opacity:.14} .fig-fill.g{fill:var(--good);opacity:.16} .fig-fill.r{fill:var(--bad);opacity:.15} .fig-fill.br{fill:var(--brass);opacity:.18}
+.fig-fill.a{fill:var(--accent);opacity:.22} .fig-fill.g{fill:var(--good);opacity:.24} .fig-fill.r{fill:var(--bad);opacity:.22} .fig-fill.br{fill:var(--brass);opacity:.26}
 .fig-bar{fill:var(--accent)} .fig-bar.s{fill:var(--f-s)} .fig-bar.g{fill:var(--good)} .fig-bar.r{fill:var(--bad)} .fig-bar.br{fill:var(--brass)} .fig-bar.n{fill:var(--surface3)} .fig-bar.o{fill:var(--f-old)}
+/* whiteboard-style pictures (scripts/pictokit.py): duotone icons, tinted panels and marks drawn to scale */
+.pic-t{font-family:var(--ui);fill:var(--ink)}
+.pic-t.b{font-size:13.5px;fill:var(--ink2)}
+.pic-t.k{font-size:12.5px;font-weight:600;fill:var(--ink2)}
+.pic-t.h{font-family:var(--prose);font-size:16px;font-weight:600}
+.pic-t.n{font-family:var(--prose);font-size:28px;font-weight:600;letter-spacing:-.01em}
+.pic-t.w.b{font-size:15px} .pic-t.w.k{font-size:14px} .pic-t.w.h{font-size:17.5px} .pic-t.w.n{font-size:30px}
+.pic-t.a{fill:var(--accent)} .pic-t.g{fill:var(--good)} .pic-t.r{fill:var(--bad)} .pic-t.br{fill:var(--brass)}
+.pic-i{fill:var(--ink)} .pic-i .dt{fill:var(--ink3);opacity:.35}
+.pic-i.a .dt{fill:var(--accent);opacity:.5} .pic-i.g .dt{fill:var(--good);opacity:.5} .pic-i.r .dt{fill:var(--bad);opacity:.5} .pic-i.br .dt{fill:var(--brass);opacity:.5}
+.pic-panel{fill:var(--surface2)} .pic-panel.a{fill:var(--accent-soft)} .pic-panel.g{fill:var(--good-bg)} .pic-panel.r{fill:var(--bad-bg)} .pic-panel.br{fill:var(--brass-bg)}
+.pic-ask{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}
+.pic-beam{stroke:var(--ink);stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round} .pic-beam.b{stroke-width:5}
+.pic-pivot{fill:var(--surface);stroke:var(--ink);stroke-width:3}
+.pic-cord{stroke:var(--ink3);stroke-width:1.3;fill:none}
+.pic-pan{fill:var(--ink3)} .pic-pan.a{fill:var(--accent)} .pic-pan.g{fill:var(--good)} .pic-pan.r{fill:var(--bad)} .pic-pan.br{fill:var(--brass)}
+.pic-arrow{fill:var(--ink3)} .pic-arrow.a{fill:var(--accent)} .pic-arrow.g{fill:var(--good)} .pic-arrow.r{fill:var(--bad)} .pic-arrow.br{fill:var(--brass)}
+.pic-who,.pic-disc,.pic-part{fill:var(--ink3)} .pic-who.a,.pic-disc.a,.pic-part.a{fill:var(--accent)} .pic-who.g,.pic-disc.g,.pic-part.g{fill:var(--good)} .pic-who.r,.pic-disc.r,.pic-part.r{fill:var(--bad)} .pic-who.br,.pic-disc.br,.pic-part.br{fill:var(--brass)}
+.pic-who.off{fill:var(--ink3);opacity:.3}
+.pic-loop{stroke:var(--ink3);stroke-width:1.6;fill:none;stroke-dasharray:5 5}
+.pic-gap{fill:var(--surface)}
+.pic-band{fill:var(--accent);opacity:.28}
+.pic-track{stroke:var(--ink3);stroke-width:2;fill:none}
 
 /* ---------- 9. question ---------- */
 .q{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:.9375rem;margin:0 0 1rem;scroll-margin-top:5.625rem}

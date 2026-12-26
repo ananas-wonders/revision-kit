@@ -619,3 +619,38 @@ One calm frame for every course. The course decides which modules exist; the lay
 - Section and group headings carry a small duotone icon with a warm back layer; page titles don't.
 - **Motion:** `cubic-bezier(.22,1,.36,1)`. Rows arrive 20 ms apart, eight at most. Search grows from its button. Ordered rows slide past each other (220 ms). A wrong answer shakes once, dying away: 16, 12, 8, 5, 2 px over 500 ms. All of it is off under reduced motion.
 - Every state has words: no exam date, exam passed, tomorrow, today, too little time, nothing due, all done, no results, offline.
+
+## 13. Pictures, equations and calmer pages (engine 5.2)
+
+### 13.1 Equations
+- **Typeface:** `--math` = STIX Two Text. Single-letter variables are italic; abbreviations (TR, MC) and words are upright; numbers use lining figures.
+- `÷` between short terms becomes a stacked fraction. Deeper nesting stays on one line. The original characters stay in the text for search and screen readers.
+- A long line breaks before a sign and indents 1.2em. It is never cut off or scrolled.
+- Sizes: 1.375rem on a formula plate, 1.125rem beside a method step, 1.18em inside notes.
+
+### 13.2 Pictures (`.pic-*`)
+Drawn by `scripts/pictokit.py`. The styles are in both stylesheets, because previews and Classic use `app.css`.
+
+| Part | Style |
+| --- | --- |
+| Numbers | Literata 600, 28 px (30 wide) |
+| Heads | Literata 600, 16 px (17.5 wide) |
+| Text | Archivo 400, 13.5 px (15 wide), `--ink2` |
+| Labels | Archivo 600, 12.5 px (14 wide) |
+| Icons | Phosphor Duotone: outline in `--ink`, back layer in the tone at 50% (35% when neutral) |
+| Panels | Tone background, no border, radius 14 to 16 |
+| Marks to scale | People, discs, blocks and arrows in the solid tone; people left out in `--ink3` at 30% |
+
+Five tones only: neutral, accent, good, bad, brass. Every tone also has a word or a sign beside it.
+
+### 13.3 Charts
+Curves are 3 px, area fills 22 to 26%, labels 11.5 px in Archivo with tabular numbers. No mono type in figures.
+
+### 13.4 Scope and pace
+- A chapter left out appears in one place: a closed group at the end of Sections and of Contents. Home adds one line with a link to change it.
+- Auto-pace divides what is left by the days before the exam, not counting the day before it. The chart never draws a day after the exam.
+- No goal is a normal choice: no bars, no target line, only today's count.
+- Say what is possible. Never tell students they are late, behind or out of time.
+
+### 13.5 Loading
+`app.js` writes the Classic shell hidden when the Studio layout is on its way, and reveals it only if `labs.js` never arrives.

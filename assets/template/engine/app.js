@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Revision engine v5.1.0 (see CHANGELOG.md)
+   Revision engine v5.2.0 (see CHANGELOG.md)
    Reads window.COURSE (course/course.js) and renders the whole app.
    Nothing in here is course-specific. See SCHEMA.md for the content format.
 
@@ -17,7 +17,7 @@
    ========================================================================== */
 (function(){
 'use strict';
-const ENGINE_VERSION='5.1.0';
+const ENGINE_VERSION='5.2.0';
 const C=window.COURSE;
 if(!C){document.body.innerHTML='<p style="padding:40px;font:16px system-ui">course/course.js did not load — check the file path.</p>';return;}
 
@@ -91,6 +91,7 @@ const PH={
   'clock':'<path class="ph-duotone-bg" d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"/>',
   'magnifying-glass':'<path class="ph-duotone-bg" d="M192,112a80,80,0,1,1-80-80A80,80,0,0,1,192,112Z" opacity="0.2"/><path d="M229.66,218.34,179.6,168.28a88.21,88.21,0,1,0-11.32,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/>',
   'arrows-clockwise':'<path class="ph-duotone-bg" d="M216,128a88,88,0,1,1-88-88A88,88,0,0,1,216,128Z" opacity="0.2"/><path d="M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z"/>',
+  'palette':'<path class="ph-duotone-bg" d="M224,127.17a96.48,96.48,0,0,1-2.39,22.18A24,24,0,0,1,198.21,168H152a24,24,0,0,0-24,24,24,24,0,0,1-32,22.61C58.73,201.44,32,169.81,32,128a96,96,0,0,1,95-96C179.84,31.47,223.55,74.35,224,127.17Z"/><path d="M200.77,53.89A103.27,103.27,0,0,0,128,24h-1.07A104,104,0,0,0,24,128c0,43,26.58,79.06,69.36,94.17A32,32,0,0,0,136,192a16,16,0,0,1,16-16h46.21a31.81,31.81,0,0,0,31.2-24.88,104.43,104.43,0,0,0,2.59-24A103.28,103.28,0,0,0,200.77,53.89Zm13,93.71A15.89,15.89,0,0,1,198.21,160H152a32,32,0,0,0-32,32,16,16,0,0,1-21.31,15.07C62.49,194.3,40,164,40,128a88,88,0,0,1,87.09-88h.9a88.35,88.35,0,0,1,88,87.25A88.86,88.86,0,0,1,213.81,147.6ZM140,76a12,12,0,1,1-12-12A12,12,0,0,1,140,76ZM96,100A12,12,0,1,1,84,88,12,12,0,0,1,96,100Zm0,56a12,12,0,1,1-12-12A12,12,0,0,1,96,156Zm88-56a12,12,0,1,1-12-12A12,12,0,0,1,184,100Z"/>',
   'cloud-check':'<path class="ph-duotone-bg" d="M240,128a80,80,0,0,1-80,80H72A56,56,0,1,1,85.92,97.74l0,.1A80,80,0,0,1,240,128Z" opacity="0.2"/><path d="M160,40A88.09,88.09,0,0,0,81.29,88.67,64,64,0,1,0,72,216h88a88,88,0,0,0,0-176Zm0,160H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.29.11A88,88,0,0,0,72,128a8,8,0,0,0,16,0,72,72,0,1,1,72,72Zm37.66-93.66a8,8,0,0,1,0,11.32l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L144,148.69l42.34-42.35A8,8,0,0,1,197.66,106.34Z"/>',
   'cloud-slash':'<path class="ph-duotone-bg" d="M240,128a80,80,0,0,1-80,80H72A56,56,0,1,1,85.92,97.74l0,.1A80,80,0,0,1,240,128Z" opacity="0.2"/><path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L81.32,88.55l-.06.12A65,65,0,0,0,72,88a64,64,0,0,0,0,128h88a87.34,87.34,0,0,0,31.8-5.93l10.28,11.31a8,8,0,1,0,11.84-10.76ZM160,200H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.3.12A88.4,88.4,0,0,0,72,128a8,8,0,0,0,16,0,72.25,72.25,0,0,1,5.06-26.54l87,95.7A71.66,71.66,0,0,1,160,200Zm88-72a87.89,87.89,0,0,1-22.35,58.61A8,8,0,0,1,213.71,176,72,72,0,0,0,117.37,70a8,8,0,0,1-9.48-12.89A88,88,0,0,1,248,128Z"/>',
   'download-simple':'<path class="ph-duotone-bg" d="M216,48V208H40V48A16,16,0,0,1,56,32H200A16,16,0,0,1,216,48Z" opacity="0.2"/><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/>',
@@ -774,27 +775,28 @@ function todaySet(want,from){
   return{ids:sh.concat(lk,du,nw).map(q=>q.id),s:sh.length,l:lk.length,d:du.length,n:nw.length,from:label||''};
 }
 /* ---------- pace: one plan for the daily goal, the setup chart and Home ----------
-   Counts what is not Solid yet in the chapters you study, limited to the next event's chapters when it names some.
-   U.dailyGoal = {mode:'auto'|'light'|'sprint'|'custom', n}; nothing stored means auto. */
+   Counts what is still to answer in the chapters you study, limited to the next event's chapters when it names some.
+   U.dailyGoal = {mode:'auto'|'light'|'sprint'|'custom'|'off', n}; nothing stored means auto. */
 const GOALS={light:10,sprint:35};
 function dailyGoal(){
-  const g=U.dailyGoal, mode=g&&(g.mode==='auto'||g.mode==='custom'||GOALS[g.mode])?g.mode:'auto';
-  return{mode,n:mode==='custom'?Math.max(5,Math.min(100,Math.round(+g.n)||20)):GOALS[mode]||0};
+  const g=U.dailyGoal, mode=g&&(g.mode==='auto'||g.mode==='off'||g.mode==='custom'||GOALS[g.mode])?g.mode:'auto';
+  return{mode,n:mode==='custom'?Math.max(5,Math.min(200,Math.round(+g.n)||20)):GOALS[mode]||0};
 }
 function setGoal(mode,n){
-  U.dailyGoal=mode==='custom'?{mode,n:Math.max(5,Math.min(100,Math.round(+n)||20))}:GOALS[mode]?{mode,n:GOALS[mode]}:{mode:'auto',n:0};
+  U.dailyGoal=mode==='custom'?{mode,n:Math.max(5,Math.min(200,Math.round(+n)||20))}:GOALS[mode]?{mode,n:GOALS[mode]}:{mode:mode==='off'?'off':'auto',n:0};
   U.tgt=null; save();
 }
 function planQ(){const ch=Events.chapters(), l=activeQ();return ch?l.filter(q=>ch.indexOf(q.ch)>=0):l;}
 function pacePlan(per){
-  const qs=planQ(), left=qs.filter(q=>status(q)!=='solid').length, ev=nextEvent(), D=ev?evDays(ev):null, g=dailyGoal();
-  /* free days held back before the exam: 2 when more than 6 remain, 1 when more than 3 */
-  const days=D==null?null:Math.max(1,D-(D>6?2:D>3?1:0)), span=D==null?null:Math.max(1,D);
-  const auto=D==null?15:Math.max(1,Math.min(60,Math.max(Math.min(10,left),Math.ceil(left/days))));
+  /* left = not answered yet, or answered wrong. A right answer counts at once, so the daily number holds steady. */
+  const qs=planQ(), left=qs.filter(q=>{const s=status(q);return s==='new'||s==='shaky';}).length, ev=nextEvent(), D=ev?evDays(ev):null, g=dailyGoal();
+  /* auto finishes with the day before the exam free */
+  const days=D==null?null:Math.max(1,D-1), span=D==null?null:Math.max(1,D);
+  const auto=D==null?15:Math.max(1,Math.min(10,left),Math.ceil(left/days));
+  if(!per&&g.mode==='off')return{total:qs.length,left,ev,D,auto,per:0,mode:'off',need:0,spare:null,late:false,enough:auto};
   per=Math.max(1,per||(g.mode==='auto'?auto:g.n));
   const need=Math.ceil(left/per), spare=span==null?null:span-need;
-  return{total:qs.length,left,ev,D,auto,per,mode:g.mode,need,spare,late:spare!=null&&spare<0,
-    enough:span==null?auto:(Math.ceil(left/auto)<=span?auto:Math.ceil(left/span))};
+  return{total:qs.length,left,ev,D,auto,per,mode:g.mode,need,spare,late:spare!=null&&spare<0,enough:auto};
 }
 /* the target for today is fixed for the day, so it doesn't shrink as you answer; any change to the plan makes a new one */
 function dailyTarget(){
@@ -1367,7 +1369,8 @@ function shell(){
   document.title=(C.code?C.code+' · ':'')+(C.title||'Revision');
   const brand='<div class="brand"><div class="code">'+esc(C.code||'')+'</div><div class="name">'+esc(C.shortTitle||C.title||'')+'</div></div>';
   const nav=TABS.map(t=>'<button data-tab="'+t.id+'">'+ICO[t.ico]+'<span>'+esc(t.label)+'</span><span class="badge" data-badge="'+t.id+'"></span></button>').join('');
-  document.body.innerHTML=
+  const wait=labsBootOn();   /* labs.js is still downloading: keep this shell out of sight so it never flashes */
+  document.body.innerHTML=(wait?'<div id="classic-shell" hidden inert>':'')+
    '<a class="skip" href="#main">Skip to content</a>'+
    '<aside class="rail">'+brand+'<nav class="nav" aria-label="Sections">'+nav+'</nav>'+
      '<div class="railfoot"><button class="searchbtn" data-act="search">'+ICO.search+'<span>Search</span><span class="kbd">Ctrl K</span></button>'+
@@ -1386,7 +1389,9 @@ function shell(){
    '<div class="ov" id="ovFilt"><div class="bd" data-act="close"></div><div class="panel sheetp" role="dialog" aria-modal="true" tabindex="-1" aria-label="Filters" id="filtBody"></div></div>'+
    '<div class="ov" id="ovMkGrid"><div class="bd" data-act="close"></div><div class="panel sheetp" role="dialog" aria-modal="true" tabindex="-1" aria-label="Questions" id="mkGridBody"></div></div>'+
    '<div class="ov" id="ovView" role="dialog" aria-modal="true" aria-label="Figure viewer"><div class="bd" data-act="close"></div><div class="vw-card" tabindex="-1"><div class="vw-bar"><span class="vw-hint"><span class="hp">Turn your phone sideways for a bigger view. Pinch or double-tap to zoom.</span><span class="hl">Pinch or double-tap to zoom. Drag to move.</span></span><span class="grow"></span><button class="btn sm vw-dim" data-act="vw-dim" aria-pressed="false" title="Dim the image for night reading">Dim</button><button class="iconbtn" data-act="vw-out" aria-label="Zoom out">'+ICO.minus+'</button><button class="iconbtn" data-act="vw-in" aria-label="Zoom in">'+ICO.plus+'</button><button class="iconbtn vw-close" data-act="close" aria-label="Close">'+ICO.close+'</button></div><div class="vw-stage" id="vwStage"><div class="vw-c" id="vwC"></div></div><div class="vw-cap" id="vwCap"></div></div></div>'+
-   '<div class="toast" id="toast" role="status" aria-live="polite"></div>';
+   (wait?'</div>':'')+'<div class="toast" id="toast" role="status" aria-live="polite"></div>';
+  /* the layout didn't arrive (offline with a broken copy): show Classic rather than an empty page */
+  if(wait)addEventListener('load',()=>{const c=$('#classic-shell');if(c&&!window.REVISION_LABS){while(c.firstChild)document.body.insertBefore(c.firstChild,c);c.remove();render();}});
   applyTheme();
 }
 function fmtStamp(x){const m=/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(String(x||''));if(!m)return String(x||'');const d=new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0));let t=d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});if(m[4])t+=', '+m[4]+':'+m[5];return t;}

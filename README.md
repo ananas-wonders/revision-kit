@@ -9,12 +9,12 @@
 **Give your AI agent a folder of course files. Get back a calm, offline study app you can install on your phone.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-0F5C58?style=flat-square)](LICENSE)
-[![Skill v3.5.0](https://img.shields.io/badge/skill-v3.5.0-87600F?style=flat-square)](CHANGELOG.md)
-[![Engine v5.1.0](https://img.shields.io/badge/engine-v5.1.0-0F5C58?style=flat-square)](assets/template/CHANGELOG.md)
+[![Skill v3.6.0](https://img.shields.io/badge/skill-v3.6.0-87600F?style=flat-square)](CHANGELOG.md)
+[![Engine v5.2.0](https://img.shields.io/badge/engine-v5.2.0-0F5C58?style=flat-square)](assets/template/CHANGELOG.md)
 [![Offline PWA](https://img.shields.io/badge/offline-PWA-574F44?style=flat-square)](#what-you-get)
 [![Zero dependencies](https://img.shields.io/badge/app%20dependencies-zero-2E6B45?style=flat-square)](#manual-usage-requirements--repo-map)
 
-**Skill:** `revision-app-builder` v3.5.0 · **Engine:** v5.1.0
+**Skill:** `revision-app-builder` v3.6.0 · **Engine:** v5.2.0
 
 </div>
 
@@ -120,16 +120,17 @@ with every sub-part. The midterm is on 12 March and covers chapters 1–3.
 
 ## What you get
 
-Every course app runs on the same tested engine (v5.1.0). The agent writes only the content.
+Every course app runs on the same tested engine (v5.2.0). The agent writes only the content.
 
 **A welcome that sets things up for you**
 - A full-screen **first-visit tour**: a Cover, then five short steps for what to study, how it looks, your exam dates and daily goal, keeping a copy, and how to study. Skip it any time, or replay it from Settings.
 - **Six calm colours** besides the course's own: Pine, Oxford, Terracotta, Fig, Moss and Slate, all easy to read in light and dark.
-- A **daily goal** paced to your exam, with a chart that shows whether you'll finish in time.
+- A **daily goal** paced to your exam, with the day before it left free, or no goal at all.
 - **Course credits** for the lecturer and the classmates whose notes it uses. The agent asks you before it shows any name.
 
 **Reading that sticks**
 - A **map of every section** on Home and a clear list by chapter, each showing how much you have answered and what needs work. `J` / `K` move between sections.
+- Every section opens with a **picture of the idea**, like a sketch on the whiteboard: a balance, two cases side by side, a timeline, people out of a hundred.
 - Each section is split into short **numbered beats**, each with one figure or table, and **inline checks** right after the beat that teaches them. Get one wrong and a link takes you back to the part that explains it.
 - **Keep**: flip-and-rate flashcards, formulas and exam traps for the section, inline on phones and beside the text on wide screens.
 
@@ -144,7 +145,7 @@ Every course app runs on the same tested engine (v5.1.0). The agent writes only 
 - Your own **exam dates** (quiz, midterm, final) drive the countdown, the mock's chapters and what Home suggests next.
 
 **Course extras, when your material has them** (each gets its own place in the side menu)
-- **Formulas & Symbols** with an aligned glossary · **Methods** or **Frameworks** pages with worked examples · **Past papers** in exam order · **Essay prep** or **Written answers** with blueprints, prompts and timed drills.
+- **Formulas & Symbols** set in proper maths type, with an aligned glossary · **Methods** or **Frameworks** pages with worked examples · **Past papers** in exam order · **Essay prep** or **Written answers** with blueprints, prompts and timed drills.
 
 **Built to just work**
 - Instant **offline search** across notes, cards, formulas and questions.
@@ -248,7 +249,7 @@ scripts/            ← preflight.py      list missing tools before you start
                        check_course.py   validate course.js (--strict; --baseline for a live course)
                        search_check.py   run the course's search tests
                        phone_check.py    walk every screen at 320 / 375 px
-                       figkit.py, figprev.py, make_icons.py, parse_bank.py, crops.py,
+                       figkit.py, pictokit.py, figprev.py, make_icons.py, parse_bank.py, crops.py,
                        fixvml.py, check_why.py, check_contrast.js
                        check_versions.py      skill/engine versions agree everywhere
                        check_schema_docs.py   schema docs match the engine

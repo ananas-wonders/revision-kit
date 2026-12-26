@@ -1,14 +1,14 @@
 ---
 name: revision-app-builder
 description: Build an offline exam-revision web app for a subject from slides, test banks, past papers and class notes. Use for a revision app, study app or exam prep site.
-version: 3.5.0
+version: 3.6.0
 metadata:
-  engine: ">=5.1.0"
+  engine: ">=5.2.0"
   updated: "2026-12-26"
   changelog: CHANGELOG.md
 ---
 
-# Revision App Builder · v3.5.0
+# Revision App Builder · v3.6.0
 
 You build a revision app for one subject from whatever material the person has. The app is a fixed engine plus one content file. **Your job is the content**: notes with figures, cards and questions, each traceable to its source. The engine and its look (`assets/template/DESIGN.md`) are built, tested and approved; don't rewrite or restyle them.
 
@@ -54,12 +54,13 @@ references/
   chunking.md            ← large courses (5+ chapters or 200+ questions): digests, one author per chapter, one integrator
   procedural.md          ← numeric/procedural courses: methods, worked examples, written papers
   verification.md        ← the independent verification loop: who checks, what, and when it passes
-  visuals.md             ← the figure standard, figkit, phone layouts, pattern library, quality check
+  visuals.md             ← the figure standard, pictures that explain an idea, figkit, phone layouts, pattern library, quality check
   sharing.md             ← icons, favicon, page title and the WhatsApp/chat link preview (Open Graph, share image)
 scripts/
   preflight.py           ← run first: lists missing tools (LibreOffice, Poppler, Python packages) in one go
   import_bank.py         ← DOCX test bank or plain JSON → questions, exhibits, why template and review queue
   figkit.py              ← theme-aware SVG figures with computed geometry (@fig_pair with chain/compare/bars/timeline/sd_figure)
+  pictokit.py            ← whiteboard-style pictures that open a section: balance, versus, change, flow, sorter, spectrum, hub, crowd, piles, stack, story, response
   figprev.py             ← render phone figures at 375 px (or --wide at 900 px) and check label sizes and clipping
   make_icons.py          ← favicon, app icons and manifest from a letter and the accent; --share also draws the link-preview image
   build_course.py        ← assemble course-src/ (course.yaml, notes, cards, questions, why, figures) into course.js; runs verify/
@@ -83,14 +84,16 @@ tests/                   ← one t_*.py per area (progress migration, sync, upda
 Every new course runs on **engine 5**. This is what the student sees, so you can write content that fits it and describe it correctly. Visual rules live in `assets/template/DESIGN.md`.
 
 * **First visit: Cover, then setup.** A full-screen Cover in the course colour shows the title, real counts and the credits. **Personalise my study plan** opens five steps, each with sensible defaults:
-  1. **Scope:** which chapters and question sources are in.
+  1. **Scope:** which chapters and question sources are in. A chapter left out disappears from Home, lists and menus, and waits in one closed group in Sections.
   2. **Appearance:** theme, text size and app colour (the course's own colour or one of six calm ones: Pine, Oxford, Terracotta, Fig, Moss, Slate).
-  3. **Exam and pace:** exam dates and a daily goal (auto-paced, light, sprint or custom), with a chart of the days left.
+  3. **Exam and pace:** exam dates and a daily goal (auto-paced to leave the day before the exam free, light, medium, custom, or none), with a chart of the days ahead.
   4. **Backup:** a sync code when the site supports it, otherwise a backup file.
   5. **Rhythm:** try Read, Check and Keep once, see how to install the app, and read the course credits.
 
   Setup can be skipped at any point, runs once per course, and never appears for someone who already has progress. `tour: false` turns it off.
 * **Side menu (phones: a bottom bar):** Home, Sections, Practise, then **the modules this course has**: Flashcards, Papers, Written answers, Methods, Reference. A module appears only when its content exists, so an economics course and a quantitative one show different menus in the same layout. Don't pad a course to fill the menu.
+* **Methods:** each step sits beside the same step with numbers. That works when the example's lines start with `Step 1:`, `Step 2:` and so on, matching the numbered list. Write them that way.
+* **Written answers:** a card for each question, then a writing page with a timer, lined paper and the plan. The marking points appear once the student has written.
 * **Home:** what to do next, today's count against the daily goal with the last week and the days ahead, a **map of every section** (width = questions, fill = answered), and the credits. It changes with the situation: no date, exam passed, tomorrow, today, or everything covered.
 * **Sections and reading:** a ledger by chapter with each section's status (Solid, Started, Needs work, Not started) and how much of it has been answered. A section opens with its lede and numbered beats, **inline checks** right after the beat that teaches them, this page's parts and its **cards to keep** alongside, and what to do next at the end. `J` / `K` move between sections; `[` hides the contents.
 * **Practise:** a mixed set of 20, four sets that start in one tap (**Mistakes and guesses, Sections that need work, Due for review, Not seen yet**), **Build your own set**, a timed **mock**, and a tile for each module.
@@ -212,6 +215,8 @@ Send **one message** with two parts: lines to confirm, then at most five questio
 * **Where sources disagree**, follow the authority order in `references/extraction.md` → "When sources disagree". In short: the lecturer decides scope, definitions and grading conventions; a verified calculation beats a slide's typo; and a `Sources disagree` callout always shows the difference.
 * Never invent facts, statistics or quotes.
 
+**Every section opens with a picture.** Before the first beat, draw the idea the way the lecturer would on the board: two forces on a balance, the same thing before and after, people out of a hundred, a timeline. Use `scripts/pictokit.py`, pick the picture by the shape of the idea, use the course's own numbers, and put its placeholder right after the lede (`references/visuals.md` → "Pictures first"). Add another where a later beat introduces a new idea. `check_course.py` lists the sections that have none.
+
 **Figures** follow the beat rule in `references/visuals.md`: one table or one figure per beat, never two figures in a row, never a table and a figure for the same idea, no per-section quota. Draw them with `scripts/figkit.py` from the course's own numbers, register them with `@fig_pair` in a module under `course-src/figures/`, and put `<!--fig:id-->` placeholders in the notes. **Render a contact sheet and look at every figure** before moving on; fix overlaps and clipping. Tag every card and formula with its section (`sec`).
 
 **Optional sections** the person chose (schemas in `references/course-schema.md` → Optional sections):
@@ -316,4 +321,4 @@ Changes to the engine, the scripts or this file are not course work, and follow 
 * **Stable ids.** Progress is keyed by question `id`, so never renumber after people start using the app. Convention: `<ch>-tb###` bank, `<ch>-sl##` slides, `<ch>-cn##` class notes, `<ch>-a##` AI-written, `k-<ch>-##` cards. Check new ids against existing ones before adding.
 * **Don't touch the engine or its look.** If the engine lacks something, raise it as an engine change (it affects every subject) instead of patching one course's copy. When discussing design, show screenshots of the real app, not invented mockups.
 * **Copyrighted material** (test banks, textbooks) stays in the person's private delivery and private repos. Never publish it publicly.
-* **Versions.** This skill is v3.5.0 and needs engine ≥ 5.1.0 (shown in Settings and at the top of `engine/app.js`). When you change the skill, bump `version` here and add a line to `CHANGELOG.md`: major for a breaking schema or workflow change, minor for new capability, patch for fixes. **Saved copies do not update themselves.** After every skill change, tell the person to re-pull the kit (or refresh their saved copy from the public repo) so they run the new version. The repo is the source of truth: when a saved copy runs, it reads the repo's `SKILL.md` and follows it if the repo's version is higher.
+* **Versions.** This skill is v3.6.0 and needs engine ≥ 5.2.0 (shown in Settings and at the top of `engine/app.js`). When you change the skill, bump `version` here and add a line to `CHANGELOG.md`: major for a breaking schema or workflow change, minor for new capability, patch for fixes. **Saved copies do not update themselves.** After every skill change, tell the person to re-pull the kit (or refresh their saved copy from the public repo) so they run the new version. The repo is the source of truth: when a saved copy runs, it reads the repo's `SKILL.md` and follows it if the repo's version is higher.

@@ -49,7 +49,7 @@ One sub-agent per chapter, and each file has one owner. For chapter `ch4`:
 | `questions/ch4_*.json` | slide, class-notes and authored questions |
 | `why/ch4.json` | explanations for the bank questions |
 | `verify/ch4.py` | the saved calculation checks |
-| `figures/ch4.py` | the chapter's figures |
+| `figures/ch4.py` | the chapter's pictures (one opens each section) and figures |
 
 Shared files (`course.yaml`, `lecturer.md`, `sources.json`, `formulas.json`, `papers.json`, `frameworks.json`, `essay.json`, `search.json`) belong to the **lead**. Authors send their entries for these in their final message and never edit the files.
 

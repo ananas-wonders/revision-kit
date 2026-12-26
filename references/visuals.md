@@ -4,11 +4,54 @@
 
 The figures are half of the notes, not decoration. The standard:
 
-* **One beat, one visual.** A section is split into beats (`<h4 id="b-…">`); each beat carries **one table OR one figure** — never two figures in a row, and never a table and a figure for the same idea. Use diagrams for curves, flows and geometry; tables for rules, shifters and lists. If a table already shows the numbers, don't draw them again. A table-led beat needs no figure, and there is no per-section figure quota. (Courses built before the beat model keep the old rule: at least one figure per `<h3>` section. For a beat section, `check_course.py --strict` asks only for at least one figure or table across the section.)
+* **One beat, one visual.** A section is split into beats (`<h4 id="b-…">`); each beat carries **one table OR one figure** — never two figures in a row, and never a table and a figure for the same idea. Use diagrams for curves, flows and geometry; tables for rules, shifters and lists. If a table already shows the numbers, don't draw them again. A table-led beat needs no chart. The opening picture (next section) comes on top of this. (Courses built before the beat model keep the old rule: at least one figure per `<h3>` section. For a beat section, `check_course.py --strict` asks only for at least one figure or table across the section.)
 * **Built from the course's own numbers.** Use the lecturer's schedule, the slide's example, the class notes' figures. If a curve is only illustrative, say so in the caption.
 * **Computed, never eyeballed.** Intersections, shifts, bars and growth rates come from the numbers, so a point labelled "$2.50, 10 cones" sits exactly there.
 * **One idea per figure, and a caption that says what to notice**, with the source: "Figure 4.6 · At $2.50 sellers offer 10 but buyers want 4: a surplus of 6 pushes the price down (slide numbers)."
 * **Theme-aware.** Figures use the engine's `.fig-*` classes, so they follow light/dark mode and the course accent. Never hard-code colours.
+
+## Pictures first: `scripts/pictokit.py`
+
+A lecturer explains a new idea with a quick drawing before the definition. The notes do the same: **every section opens with one picture, right after the lede**, and a later beat gets another when it brings in a new idea. A picture shows what something *is* or *does*. A chart shows the numbers.
+
+Pick the picture by the shape of the idea:
+
+| The idea is… | Builder | Example |
+|---|---|---|
+| Two forces, and one wins | `balance(left, right, tilt)` | Output effect against price effect |
+| Two cases people mix up | `versus(a, b)` | Explicit cost, implicit cost |
+| The same thing before and after | `change(before, after, what)` | A better seed, a poorer farmer |
+| One thing leads to the next | `flow(steps)`, with `loop="…"` for a cycle | Scale lowers cost, cost lowers price |
+| A set of kinds, in no order | `flow(steps, arrows=False)` | Three barriers to entry |
+| A question that decides the case | `sorter(question, branches)` | Income rises: what happens to purchases? |
+| Cases between two extremes | `spectrum(ends, stops)` | No power over price … sets the price |
+| Parts that feed one idea | `hub(centre, spokes)` | Five forces around one industry |
+| A share of people | `crowd(groups)` | 65 of 100 buyers stay |
+| Each extra step adds less, or more | `piles(items, unit)` | 50, 40, 30 cookies per extra worker |
+| A total and its parts | `stack(columns)` | Revenue split into costs and profit |
+| Events in order | `story(events)` | 1890, 1914, 1998 |
+| How strongly one thing answers another | `response(rows)` | Price +20%, quantity −45% or −5% |
+
+```python
+from figkit import fig_pair
+import pictokit as pic
+
+@fig_pair("ch5-reaction", "The same <b>20%</b> price rise, two very different reactions.")
+def _():
+    return pic.response("A 20% price rise cuts quantity 45% or 5%", [
+        dict(icon="storefront", head="Elastic", body="Close substitutes", push=20, answer=-45, tone="br"),
+        dict(icon="first-aid-kit", head="Inelastic", body="No close substitute", push=20, answer=-5, tone="a"),
+    ], push="Price", answer="Quantity demanded")
+```
+
+The first argument is always the sentence a screen reader says. Every builder returns the wide and the phone drawing. The docstrings give the slots; `python3 scripts/pictokit.py --icons` lists the icons.
+
+* **One idea, readable in three seconds.** A head of one to three words and a body of at most ten. If it needs a paragraph, it's the notes' job.
+* **The icon means the thing.** A petrol pump for oil, not a light bulb for "idea". If no icon fits, choose a concrete example from the course that has one.
+* **Numbers come from the course.** `crowd`, `piles`, `stack` and `response` are drawn to scale, so an invented number is an invented fact. A picture without numbers is fine.
+* **Tone carries meaning:** green for better, red for worse, amber for the case to watch, the course colour for the one being taught. Leave the rest neutral.
+* **Don't repeat a picture or a table.** Five sections that all open with three round icons teach nothing. Vary the builder with the idea. A picture may sit in a beat that has a table when it shows the idea and the table holds the detail.
+* **Draw your own when none fits.** `pic.icon`, `pic.disc` and `pic.put` work on any `Fig`: five small demand curves from vertical to horizontal beat five boxes that describe them.
 
 ## The tool: `scripts/figkit.py`
 
@@ -159,5 +202,6 @@ Phones are where people revise, and a 720-wide drawing shrunk to a 375 px screen
 1. Render every figure through the engine CSS with the real fonts (Archivo, Literata, Chivo Mono) and **look at a contact sheet**, light and dark, at desktop width. In an early build the first pass had overlapping labels, clipped boxes and a misplaced highlight band; only looking caught them.
 2. Fix labels sitting on lines, text past a box edge, axis labels clipped at the top, tick labels duplicated by guide labels, ASCII hyphens used as minus signs, and empty space at the bottom of the canvas.
 3. On phones, check that each figure shows its phone drawing, fits the screen width without scrolling sideways, and has no label under 10 px. (A figure with *no* phone layout falls back to a 560 px drawing that scrolls sideways. That is a safety net for old courses, not a finished figure.)
-4. Run `python3 scripts/verify_loop.py lint <app>/course/course.js`: it flags numbers that appear in only one of the two drawings, or only in the caption.
-5. Then let someone else check it. The verification loop ([`verification.md`](verification.md)) gives a fresh reader the rendered images and the source, and compares what they read with what you drew.
+4. Read the pictures without the notes. Someone who hasn't taken the course should be able to say what each one claims.
+5. Run `python3 scripts/verify_loop.py lint <app>/course/course.js`: it flags numbers that appear in only one of the two drawings, or only in the caption.
+6. Then let someone else check it. The verification loop ([`verification.md`](verification.md)) gives a fresh reader the rendered images and the source, and compares what they read with what you drew.

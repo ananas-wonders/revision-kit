@@ -96,6 +96,7 @@ _COMMENT_RE = re.compile(r'<!--.*?-->', re.S)
 _TAG_RE = re.compile(r'<(/?)([a-zA-Z][\w:-]*)([^>]*)>', re.S)
 _VOID_TAGS = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
               'link', 'meta', 'param', 'source', 'track', 'wbr'}
+_FIG_RE = re.compile(r'<figure\b.*?</figure>', re.S | re.I)
 _LEDE_RE = re.compile(r'<p\b[^>]*\bclass\s*=\s*["\'][^"\']*\blede\b[^"\']*["\'][^>]*>(.*?)</p>', re.S | re.I)
 _CHATTER_RES = (
     ('Coverage', re.compile(r'\bCoverage\b')),
@@ -589,6 +590,7 @@ def main():
             if q.get('sec'):
                 qs_per_sec.setdefault(q['sec'], []).append(q)
         used_checks = set()
+        nopic, off_ch = [], {c.get('id') for c in (C.get('chapters') or []) if c.get('defaultOff')}
         for sid, s in secs.items():
             checks = s.get('checks') or []
             if not isinstance(checks, list):
@@ -646,8 +648,11 @@ def main():
                     W.append(f'section {sid} intro: {bw} words of prose (soft limit 80)')
                 if bw > 200:
                     W.append(f'section {sid} beat {label}: {bw} words of prose (soft limit 200)')
-                if re.search(r'<table\b', chunk, re.I) and re.search(r'<figure\b', chunk, re.I):
+                # a pictokit picture takes a second to read, so it may open a beat that also has a table
+                if re.search(r'<table\b', chunk, re.I) and any('pic-t' not in f for f in _FIG_RE.findall(chunk)):
                     W.append(f'section {sid} beat {label}: has both a table and a figure')
+            if s.get('ch') not in off_ch and not re.search(r'class="pic-t|<img\b', body):
+                nopic.append(sid)
             if re.search(r'</figure>\s*<figure\b', body, re.I):
                 W.append(f'section {sid}: two figures next to each other')
             text = _plain_text(re.sub(r'<footer\b.*?</footer>', ' ', body, flags=re.S | re.I))
@@ -659,6 +664,9 @@ def main():
                 lw = len(_plain_text(lm.group(1)).split())
                 if lw > 30:
                     W.append(f'section {sid}: lede is {lw} words (max 30)')
+
+        if nopic:
+            W.append(f'{len(nopic)} section(s) with no illustration (scripts/pictokit.py, references/visuals.md): {", ".join(map(str, nopic))}')
 
     # figures in notes + frameworks: verify fig has-n structure and warn on missing phone layout
     fig_places = [(f'notes.{c["id"]}', notes.get(c['id'], '')) for c in C.get('chapters', []) if notes.get(c['id'])]

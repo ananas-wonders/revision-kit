@@ -221,11 +221,11 @@ def t_reading_marks_and_checks(a):
 
 
 def t_bars_show_what_was_done(a):
-    a.ev("()=>{const K=REVISION_LABS._k;K.qBySec[K.SECS[0].id].filter(q=>q.type==='mcq').forEach(q=>K.record(q,q.a,1,false))}")
+    a.ev("()=>{const K=REVISION_LABS._k;K.qBySec[K.mine()[0].id].filter(q=>q.type==='mcq').forEach(q=>K.record(q,q.a,1,false))}")
     a.go("#/sections")
     a.go("#/home")
     w = a.ev("()=>{const c=document.querySelector('.cell');return parseFloat(getComputedStyle(c,'::before').width)/c.offsetWidth}")
-    want = a.ev("()=>{const K=REVISION_LABS._k,x=K.secStat(K.SECS[0]);return x.done/x.n}")
+    want = a.ev("()=>{const K=REVISION_LABS._k,x=K.secStat(K.mine()[0]);return x.done/x.n}")
     assert abs(w - want) < .08 and want > 0, f"the map fills {w:.2f} for {want:.2f} answered"
     a.go("#/sections")
     assert a.ev("()=>{const m=document.querySelector('.srow .wt');return m.firstChild.offsetWidth>0&&document.querySelector('.meter i').offsetWidth>0}")
@@ -244,7 +244,7 @@ def t_rail_lists_this_courses_modules(a):
 def t_old_addresses_still_open(a):
     x = a.ev("()=>{const K=REVISION_LABS._k,C=REVISION._core.C,s=K.SECS[K.SECS.length-1];return {s:s.id,ch:s.ch,q:K.QS[0].id,p:!!C.papers,f:C.frameworks&&C.frameworks.items[1]&&C.frameworks.items[1].id,e:!!C.essay}}")
     cases = [(f"#s/{x['s']}", ".art"), (f"#notes/{x['ch']}/s-{x['s']}", ".art"), (f"#notes/{x['ch']}", ".led"), (f"#q/{x['q']}", "[data-ctx=run]"), ("#practice", ".hub"), ("#exam", ".hub"), ("#mock", ".hub"), ("#sections", ".led"), ("#home", ".home1"), ("#formulas", "#rfl"), ("#keys", "#rfl")]
-    cases += ([("#papers", ".prow")] if x["p"] else []) + ([(f"#frameworks/{x['f']}", ".doc")] if x["f"] else []) + ([("#essay", ".pick")] if x["e"] else [])
+    cases += ([("#papers", ".prow")] if x["p"] else []) + ([(f"#frameworks/{x['f']}", ".doc")] if x["f"] else []) + ([("#essay", ".wgrid")] if x["e"] else [])
     for h, sel in cases:
         a.open(h)
         assert a.n(sel), f"{h} did not open {sel}"
